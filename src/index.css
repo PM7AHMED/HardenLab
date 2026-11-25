@@ -1,0 +1,12 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light dark;
+  font-family: "Noto Sans Arabic", "Segoe UI", Tahoma, system-ui, sans-serif;
+}
+
+/* Latin symbols, units and numbers keep left-to-right order inside Arabic text */
+.ltr {
+  direction: ltr;
+  unicode-bidi: isolate;
+}

@@ -1,0 +1,103 @@
+// GENERATED from the book's vector figure (see `method`). Do not edit values by hand;
+// disagreements with the book's text or tables belong in src/data/audit.ts.
+import { ar } from '../../lib/arabicText';
+import { bookRef, type DigitizedFigure } from '../types';
+
+export const fig6_11: DigitizedFigure = {
+  id: "fig6_11",
+  figure: "6.11",
+  source: bookRef('figure', "Figure 6.11", 117),
+  provenance: 'book-figure',
+  titleAr: ar("القطر الأساسي بدلالة نسبة الكربون وحجم الحبيبة"),
+  descriptionAr: ar("قابلية التصليد الأساسية (قطر حرج مثالي لفولاذ كربوني نقي) بدلالة نسبة الكربون لأحجام حبيبات ASTM من 4 إلى 8؛ المحور الرأسي معنون Dc في الكتاب مع أن النص يسميه القطر الأساسي"),
+  method: "Vector geometry of the printed figure: each curve path was sampled densely (cubic Beziers at 400 steps per segment), mapped through the axis calibration built from the tick marks on the same page, and resampled at evenly spaced arc-length stations. Checked against a 200-600 dpi render of the page. Uncertainty = max(tick residual, calibration-model difference) + half the stroke width, per axis.",
+  x: {
+    quantity: "C",
+    quantityAr: ar("نسبة الكربون"),
+    unit: "wt%",
+    calibration: "linear-lsq",
+    ticks: [
+      {"value": 0, "pt": 342.6, "labelled": true, "source": "frame", "label": "0", "usedForCalibration": true},
+      {"value": 0.1, "pt": 358.29, "labelled": false, "source": "tick", "usedForCalibration": true},
+      {"value": 0.2, "pt": 374.55, "labelled": true, "source": "tick", "label": "0.20", "usedForCalibration": true},
+      {"value": 0.3, "pt": 390.82, "labelled": false, "source": "tick", "usedForCalibration": true},
+      {"value": 0.4, "pt": 407.08, "labelled": true, "source": "tick", "label": "0.40", "usedForCalibration": true},
+      {"value": 0.5, "pt": 423.35, "labelled": false, "source": "tick", "usedForCalibration": true},
+      {"value": 0.6, "pt": 439.61, "labelled": true, "source": "tick", "label": "0.60", "usedForCalibration": true},
+      {"value": 0.7, "pt": 455.88, "labelled": false, "source": "tick", "usedForCalibration": true},
+      {"value": 0.8, "pt": 472.14, "labelled": true, "source": "tick", "label": "0.80", "usedForCalibration": true},
+      {"value": 0.9, "pt": 488.41, "labelled": false, "source": "tick", "usedForCalibration": true},
+      {"value": 1.0, "pt": 502.6, "labelled": true, "source": "frame", "label": "1.00", "usedForCalibration": false},
+    ],
+    maxCalibrationResidual: 0.00233,
+    fit: {"unitsPerPt": 0.00616, "valueAtPt0": -2.1081},
+  },
+  y: {
+    quantity: "DI_base",
+    quantityAr: ar("القطر الأساسي"),
+    unit: "in",
+    calibration: "piecewise-linear",
+    ticks: [
+      {"value": 0.4, "pt": 206.6, "labelled": true, "source": "frame", "label": "0.40", "usedForCalibration": true},
+      {"value": 0.38, "pt": 222.67, "labelled": true, "source": "tick", "label": "0.38", "usedForCalibration": true},
+      {"value": 0.36, "pt": 238.81, "labelled": true, "source": "tick", "label": "0.36", "usedForCalibration": true},
+      {"value": 0.34, "pt": 254.94, "labelled": true, "source": "tick", "label": "0.34", "usedForCalibration": true},
+      {"value": 0.32, "pt": 271.08, "labelled": true, "source": "tick", "label": "0.32", "usedForCalibration": true},
+      {"value": 0.3, "pt": 287.22, "labelled": true, "source": "tick", "label": "0.30", "usedForCalibration": true},
+      {"value": 0.28, "pt": 303.35, "labelled": true, "source": "tick", "label": "0.28", "usedForCalibration": true},
+      {"value": 0.26, "pt": 319.49, "labelled": true, "source": "tick", "label": "0.26", "usedForCalibration": true},
+      {"value": 0.24, "pt": 335.63, "labelled": true, "source": "tick", "label": "0.24", "usedForCalibration": true},
+      {"value": 0.22, "pt": 351.76, "labelled": true, "source": "tick", "label": "0.22", "usedForCalibration": true},
+      {"value": 0.2, "pt": 367.9, "labelled": true, "source": "tick", "label": "0.20", "usedForCalibration": true},
+      {"value": 0.18, "pt": 381.82, "labelled": true, "source": "tick", "label": "0.18", "usedForCalibration": true},
+      {"value": 0.16, "pt": 397.3, "labelled": true, "source": "frame", "label": "0.16", "usedForCalibration": true},
+    ],
+    maxCalibrationResidual: 0.0,
+  },
+  uncertainty: {
+    x: 0.006,
+    y: 0.00245,
+    components: {"xTickResidual": 0.00233, "yTickResidual": 0.0, "xModel": 0.00063, "yModel": 0.00159, "xStrokeHalfWidth": 0.0037, "yStrokeHalfWidth": 0.00086},
+  },
+  curves: [
+    {
+      key: "GS4",
+      label: "ASTM grain size 4",
+      param: 4,
+      trend: "increasing",
+      points: [[0.318, 0.253], [0.343, 0.2618], [0.369, 0.2707], [0.395, 0.2795], [0.421, 0.2883], [0.447, 0.297], [0.474, 0.3056], [0.502, 0.3142], [0.531, 0.3227], [0.56, 0.331], [0.59, 0.3392], [0.622, 0.3472], [0.654, 0.3551], [0.687, 0.3629], [0.721, 0.3704], [0.756, 0.3779]],
+    },
+    {
+      key: "GS5",
+      label: "ASTM grain size 5",
+      param: 5,
+      trend: "increasing",
+      points: [[0.318, 0.2306], [0.348, 0.2402], [0.377, 0.2498], [0.407, 0.2593], [0.438, 0.2688], [0.469, 0.2782], [0.5, 0.2876], [0.533, 0.2968], [0.566, 0.3059], [0.6, 0.3149], [0.635, 0.3237], [0.672, 0.3322], [0.71, 0.3406], [0.749, 0.3486], [0.79, 0.3564], [0.832, 0.3639]],
+    },
+    {
+      key: "GS6",
+      label: "ASTM grain size 6",
+      param: 6,
+      trend: "increasing",
+      points: [[0.314, 0.2133], [0.346, 0.2229], [0.379, 0.2325], [0.412, 0.242], [0.446, 0.2514], [0.48, 0.2607], [0.515, 0.2699], [0.551, 0.279], [0.588, 0.288], [0.626, 0.2967], [0.665, 0.3053], [0.705, 0.3136], [0.747, 0.3217], [0.789, 0.3296], [0.833, 0.3372], [0.878, 0.3445]],
+    },
+    {
+      key: "GS7",
+      label: "ASTM grain size 7",
+      param: 7,
+      trend: "increasing",
+      points: [[0.303, 0.1894], [0.337, 0.2005], [0.372, 0.21], [0.407, 0.2193], [0.444, 0.2286], [0.481, 0.2378], [0.518, 0.2468], [0.557, 0.2556], [0.596, 0.2644], [0.637, 0.2729], [0.678, 0.2813], [0.72, 0.2895], [0.763, 0.2976], [0.806, 0.3054], [0.851, 0.313], [0.897, 0.3204]],
+    },
+    {
+      key: "GS8",
+      label: "ASTM grain size 8",
+      param: 8,
+      trend: "increasing",
+      points: [[0.303, 0.1713], [0.338, 0.1811], [0.374, 0.1918], [0.41, 0.202], [0.447, 0.2109], [0.485, 0.2196], [0.524, 0.2283], [0.564, 0.2368], [0.604, 0.2451], [0.646, 0.2533], [0.688, 0.2614], [0.73, 0.2692], [0.773, 0.277], [0.817, 0.2846], [0.862, 0.292], [0.907, 0.2993]],
+    },
+  ],
+  notes: [
+    "The 0.20-0.18-0.16 ticks are compressed on the page (13.9 and 15.5 pt against 16.1 pt elsewhere), so the y axis is calibrated piecewise through every tick.",
+    "x ticks every 0.10 wt% (labelled every 0.20); the right frame (1.00) is 2 pt short of the tick spacing and is not used.",
+  ],
+};

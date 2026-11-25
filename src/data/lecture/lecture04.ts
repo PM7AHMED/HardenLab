@@ -1,0 +1,86 @@
+// Lecture 04 "Hardenability" (secondary source). Used only where the book gives no value.
+// Pages are the numbers printed in the slide footer ("Page N"); PDF page = N + 1.
+import { ar } from '../../lib/arabicText';
+import { bookRef, lectureRef } from '../types';
+
+/**
+ * p.7: hardness of a 50% martensite structure against carbon content.
+ * The lecture labels this table "Selected ASTM A255 Values". The book gives only one point
+ * (Rc 54 at 0.8% C, p.114), so this table is the value source for 0.20-0.60% C.
+ */
+export const halfMartensiteHardness = {
+  id: 'lecture04-half-martensite',
+  source: lectureRef('table', 'Hardness for 50% Martensite (Selected ASTM A255 Values)', 7),
+  provenance: 'lecture' as const,
+  titleAr: ar('صلادة البنية ذات نصف المارتنسايت بدلالة نسبة الكربون'),
+  descriptionAr: ar('جدول في المحاضرة 04 تصفه بأنه قيم مختارة من المواصفة ASTM A255، يعطي صلادة روكويل C للبنية التي نصفها مارتنسايت عند نسب كربون من 0.20% إلى 0.60%'),
+  labelInLecture: 'Selected ASTM A255 Values',
+  rows: [
+    { carbon: 0.2, hrc: 32 },
+    { carbon: 0.3, hrc: 37 },
+    { carbon: 0.4, hrc: 43 },
+    { carbon: 0.5, hrc: 47 },
+    { carbon: 0.6, hrc: 51 },
+  ],
+} as const;
+
+/**
+ * p.4: cooling rate against Jominy distance. Kept only for comparison with the book's
+ * cooling-rate scale (top axis of Fig 6.10, see fig6_10aCoolingRateScale); never used in place of it.
+ */
+export const jominyCoolingRates = {
+  id: 'lecture04-cooling-rates',
+  source: lectureRef('table', 'Jominy Distance vs Cooling Rate', 4),
+  provenance: 'lecture' as const,
+  comparisonOnly: true,
+  titleAr: ar('معدل التبريد بدلالة مسافة جوميني كما في المحاضرة'),
+  descriptionAr: ar('جدول المحاضرة لمعدل التبريد بوحدة °C/s عند كل مسافة من الطرف المسقى؛ يُعرض للمقارنة فقط مع مقياس الكتاب أعلى الشكل 6.10'),
+  /** distance in sixteenths of an inch as printed (n/16), cooling rate in °C/s */
+  rows: [
+    { sixteenths: 1, rateCPerS: 315 },
+    { sixteenths: 2, rateCPerS: 110 },
+    { sixteenths: 3, rateCPerS: 50 },
+    { sixteenths: 4, rateCPerS: 36 },
+    { sixteenths: 5, rateCPerS: 28 },
+    { sixteenths: 6, rateCPerS: 22 },
+    { sixteenths: 7, rateCPerS: 17 },
+    { sixteenths: 8, rateCPerS: 15 },
+    { sixteenths: 10, rateCPerS: 10 },
+    { sixteenths: 12, rateCPerS: 8 },
+    { sixteenths: 16, rateCPerS: 5 },
+    { sixteenths: 20, rateCPerS: 3 },
+    { sixteenths: 24, rateCPerS: 2.8 },
+    { sixteenths: 28, rateCPerS: 2.5 },
+    { sixteenths: 32, rateCPerS: 2.2 },
+  ],
+} as const;
+
+/**
+ * Jominy procedure: the lecture (p.3) and the book (p.114) state different times on the fixture.
+ * Both are recorded; the book is the primary source.
+ */
+export const jominyQuenchTime = {
+  id: 'jominy-quench-time',
+  titleAr: ar('مدة بقاء العينة على حامل الإخماد في اختبار جوميني'),
+  descriptionAr: ar('تذكر المحاضرة 10 دقائق على الحامل بينما يذكر الكتاب نحو 20 دقيقة من الإخماد؛ المعتمد هو الكتاب لأنه المصدر الأساسي'),
+  lecture: { minutes: 10, source: lectureRef('text', 'Determination of Hardenability: Jominy End Quench Test', 3), provenance: 'lecture' as const },
+  book: { minutes: 20, approximate: true, source: bookRef('text', 'Section 6.3.2', 114), provenance: 'book-table' as const },
+  /** the lecture also states readings every 1/16 in; the book adds 1/32 in near the quenched end */
+  lectureReadingIntervalIn: 1 / 16,
+} as const;
+
+/** Other lecture statements recorded for context (lecture only; the book does not give them). */
+export const lectureNotes = [
+  {
+    id: 'astm-a255',
+    source: lectureRef('text', 'Determination of Hardenability: Jominy End Quench Test', 3),
+    provenance: 'lecture' as const,
+    textAr: ar('تذكر المحاضرة أن اختبار جوميني محدد في المواصفة ASTM A255، وأنه طُوّر على يد جوميني مع بوجهولد'),
+  },
+  {
+    id: 'illustrative-curve-p7',
+    source: lectureRef('figure', 'Jominy Hardness Curve', 7),
+    provenance: 'illustrative' as const,
+    textAr: ar('منحنى جوميني ومخطط غروسمان في الصفحة 7 من المحاضرة توضيحيان، والمحاضرة نفسها تصف المنحنى بأنه توضيحي؛ لذلك لا تُستخرج منهما أي قيم'),
+  },
+] as const;

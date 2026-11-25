@@ -1,0 +1,17 @@
+# dependencies and build output
+node_modules/
+dist/
+dev-dist/
+coverage/
+*.tsbuildinfo
+
+# course sources: never committed, never bundled
+sources/
+*.pdf
+
+# editor / OS
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.local
