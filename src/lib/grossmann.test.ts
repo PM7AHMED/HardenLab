@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { fig6_6 } from '../data/book/fig6_6';
+import { formulaAr } from '../i18n/formula';
 import { besselJ, centreTheta, dcFromDI, diFromDc, diFromDcModel, dcFromDIModel, eigenvalues, foHalf } from './grossmann';
 
 describe('heat-conduction cross-check model', () => {
@@ -81,5 +83,33 @@ describe('Figure 6.6 lookups', () => {
     const big = dcFromDI(6.3, 1.0);
     expect(big.value).toBeNull();
     expect(big.bound!.lower!).toBeGreaterThan(3.9);
+  });
+});
+
+describe('the popover of a Fig 6.6 value names the curves it was read from', () => {
+  const strip = (s: string | undefined | null) => (s ?? '').replace(/[\u2066-\u2069]/g, '');
+  const drawn = fig6_6.curves.map((c) => c.param as number).filter(Number.isFinite);
+
+  it.each([
+    [0.35, 0.2, 0.5],
+    [0.7, 0.5, 1],
+    [1.5, 1, 2],
+  ])('H = %s (not drawn): interpolated between H = %s and H = %s', (H, a, b) => {
+    expect(drawn).not.toContain(H);
+    const r = dcFromDI(2.19, H);
+    expect(r.curvesUsed).toEqual([a, b]);
+    const computed = r.provenance.find((p) => p.badge === 'computed')!;
+    expect(strip(formulaAr(computed.formula!))).toContain(`بين منحنى H = ${a} ومنحنى H = ${b} في الشكل 6.6`);
+    const figure = r.provenance.find((p) => p.badge === 'book-figure')!;
+    expect(figure.source!.id).toBe('Figure 6.6');
+    expect(strip(figure.noteAr)).toBe(`المنحنى H = ${H} غير مرسوم في الشكل 6.6، فالقيمة مستكملة بين المنحنى H = ${a} والمنحنى H = ${b}`);
+    expect(strip(diFromDc(1, H).provenance.find((p) => p.badge === 'book-figure')!.noteAr)).toContain(`بين المنحنى H = ${a} والمنحنى H = ${b}`);
+  });
+
+  it.each(drawn.map((H) => [H]))('H = %s (drawn): read on that curve, no interpolation', (H) => {
+    const r = dcFromDI(1.5, H);
+    expect(r.curvesUsed).toEqual([H]);
+    expect(r.provenance.map((p) => p.badge)).toEqual(['book-figure']);
+    expect(strip(r.provenance[0]!.noteAr)).toBe(`مقروءة على المنحنى المرسوم H = ${H} في الشكل 6.6`);
   });
 });

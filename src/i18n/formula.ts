@@ -101,6 +101,11 @@ export const FORMULA_AR: { readonly [K in FormulaId]: Wording } = {
     ar: () =>
       ar('يُقرأ Dc من الشكل 6.6 بمتوسط DI مع شدة التبريد H، ثم تبقى الأنواع التي يبلغ فيها Dc القطر المطلوب، مرتبة حسب الكلفة النسبية'),
   },
+  bandCheck: {
+    re: new RegExp(`^inside when lower\\(x\\) <= HRC <= upper\\(x\\), limits linear between drawn points; within ${NUM} HRC of a limit: on the edge$`),
+    ar: (m) =>
+      ar(`تقع القراءة داخل النطاق إذا كانت بين الحد الأدنى والحد الأعلى عند موضعها، والحدّان باستكمال خطي بين نقطتين مرسومتين؛ وإذا بعدت عن أحد الحدين أقل من ${m[1]} HRC فهي على الحافة`),
+  },
   unitConversion: {
     re: /^mm = in × 25\.4 ; J \(1\/16 in\) = in × 16$/,
     ar: () => ar('التحويل: كل 1 in يساوي 25.4 mm، وكل جزء من 16 من البوصة موضع جوميني واحد'),

@@ -87,6 +87,7 @@ The type is `Provenance` in `src/data/types.ts`. Each data item also carries a `
 - `sources/` and `*.pdf` are in `.gitignore`. They are never committed, never imported, never copied to `public/`, and never precached by the service worker.
 
 ## Usage rules for sessions
+- Every phase ends with a git commit of its work on `main`, made once `npm run typecheck`, `npm test` and `npm run build` pass.
 - Check the DOM first (accessibility tree or page text). Take screenshots only when a visual check is really needed.
 - Take at most the number of screenshots each phase allows. When a phase states none, take none.
 - If the browser page is hidden or throttled, stop and ask the user instead of retrying.

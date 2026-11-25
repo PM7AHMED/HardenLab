@@ -236,7 +236,14 @@ function chartLookup(H: number, at: number, inverse: boolean): GrossmannResult |
     trend: 'increasing',
     paramEffect: inverse ? 'decreasing' : 'increasing',
   });
-  const prov: ProvenanceItem[] = [figProv];
+  // the figure badge says which drawn curves the value comes from (H between two curves is never drawn)
+  const curveNote =
+    L.used.length === 2
+      ? ar(`المنحنى H = ${fmt(H, 3)} غير مرسوم في الشكل 6.6، فالقيمة مستكملة بين المنحنى H = ${fmt(L.used[0]!, 3)} والمنحنى H = ${fmt(L.used[1]!, 3)}`)
+      : L.used.length === 1
+        ? ar(`مقروءة على المنحنى المرسوم H = ${fmt(L.used[0]!, 3)} في الشكل 6.6`)
+        : undefined;
+  const prov: ProvenanceItem[] = [curveNote ? { ...figProv, noteAr: curveNote } : figProv];
   if (L.used.length === 2) prov.unshift({ badge: 'computed', formula: FORMULAS.fig66LogH(L.used) });
   const warnings: EngineWarning[] = [];
   if (L.value == null)

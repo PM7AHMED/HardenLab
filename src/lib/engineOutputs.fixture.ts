@@ -5,7 +5,9 @@
  * Not imported by the app.
  */
 import { fig6_9a } from '../data/book/fig6_9a';
+import { bandCheck } from './band';
 import { barHardness } from './bar';
+import { fiveSteps } from './fiveSteps';
 import { baseDI, factor, idealDiameter } from './composition';
 import { curveHalfMartensite, curveHardnessAt, figureCurveInches } from './figureCurve';
 import { dcFromDI, diFromDc } from './grossmann';
@@ -35,5 +37,9 @@ export function engineOutputs(): unknown[] {
     barHardness({ carbon: 0.4, points: [[5, 40], [6, 38]] }, 2, 'water'),
     selectSteels(2, 0.35), selectSteels(-1, 1),
     ...curves.flatMap((c) => [curveHardnessAt(c, 0.3), curveHardnessAt(c, 0), curveHalfMartensite(c, 0.45)]),
+    bandCheck(1, 50), bandCheck(0.01, 60),
+    fiveSteps({ readings: [1, 2, 3, 4, 6, 8].map((J, i) => ({ positionIn: J / 16, hrc: [59, 54, 50, 46, 40, 35][i]! })), carbonWt: 0.4, quenchKey: '0.35' }),
+    fiveSteps({ readings: [{ positionIn: 1 / 16, hrc: 60 }, { positionIn: 2 / 16, hrc: 75 }], carbonWt: 0.4, quenchKey: '∞' }),
+    fiveSteps({ readings: [{ positionIn: 1 / 16, hrc: 30 }], carbonWt: 0.95, quenchKey: '0.02' }),
   ];
 }

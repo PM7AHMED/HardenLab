@@ -25,6 +25,7 @@ const SAMPLES: { [K in FormulaId]: Parameters<(typeof FORMULAS)[K]>[] } = {
   barEquivalent: [[]],
   barProfile: [[]],
   selectSteels: [[]],
+  bandCheck: [[0.47], [0.472]],
   unitConversion: [[]],
 };
 

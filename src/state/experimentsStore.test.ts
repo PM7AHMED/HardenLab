@@ -115,6 +115,33 @@ describe('experiments store', () => {
     a.getState().add(sample);
     expect(backend.getItem('hardenlab.experiments')).toContain('AISI 4140');
   });
+
+  it('keeps the report fields (H choice, student, date, discussion) and defaults them for older files', () => {
+    const id = store.getState().add({ ...sample, quenchKey: '∞', student: 'طالب', testDate: '2026-11-20', discussion: 'نص الطالب' });
+    const other = createExperimentsStore(createSafeStorage(memoryBackend));
+    other.getState().importJSON(store.getState().exportJSON());
+    expect(other.getState().experiments[0]).toMatchObject({ id, quenchKey: '∞', student: 'طالب', testDate: '2026-11-20', discussion: 'نص الطالب' });
+
+    const old = JSON.stringify({
+      format: EXPORT_FORMAT,
+      version: 1,
+      experiments: [{ kind: 'student', id: 'old', scale: 'HRC', readings: [], createdAt: '2026-01-01T00:00:00.000Z' }],
+    });
+    const fresh = createExperimentsStore(createSafeStorage(memoryBackend));
+    expect(fresh.getState().importJSON(old).added).toBe(1);
+    expect(fresh.getState().experiments[0]).toMatchObject({ quenchKey: null, student: '', testDate: '', discussion: '' });
+  });
+
+  it('loads experiments saved before the report fields existed', async () => {
+    const backend = memoryBackend();
+    backend.setItem(
+      'hardenlab.experiments',
+      JSON.stringify({ state: { experiments: [{ kind: 'student', id: 'old', name: 'قديمة', steel: '', carbonWt: 0.4, grainSize: null, scale: 'HRC', readings: [], notes: '', createdAt: '2026-01-01T00:00:00.000Z' }] }, version: 1 }),
+    );
+    const s = createExperimentsStore(createSafeStorage(() => backend));
+    await s.persist.rehydrate();
+    expect(s.getState().experiments[0]).toMatchObject({ id: 'old', name: 'قديمة', quenchKey: null, discussion: '' });
+  });
 });
 
 describe('book curves are read-only', () => {

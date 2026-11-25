@@ -43,6 +43,8 @@ export interface EngineWarning {
   messageAr: string;
   auditId?: string;
   source?: SourceRef;
+  /** Jominy positions (1/16 in) of the readings the warning concerns, so the UI can show it beside them */
+  at?: number[];
 }
 
 /** When the exact value is outside a chart but monotonicity still bounds it. */

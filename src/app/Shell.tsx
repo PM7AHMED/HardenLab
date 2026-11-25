@@ -121,7 +121,7 @@ function PwaToast() {
   const { needRefresh, offlineReady, update, dismiss } = usePwaStore();
   if (!needRefresh && !offlineReady) return null;
   return (
-    <div role="status" className="anim-fade fixed inset-x-4 bottom-24 z-30 mx-auto flex max-w-md items-center gap-3 rounded-xl border border-hairline bg-surface p-3 text-sm shadow-card lg:bottom-6">
+    <div role="status" className="anim-fade fixed inset-x-4 bottom-24 z-30 mx-auto flex max-w-md items-center gap-3 rounded-xl border border-hairline bg-surface p-3 text-sm shadow-card lg:bottom-6 print:hidden">
       <span className="flex-1">{needRefresh ? t.pwa.needRefresh : t.pwa.offlineReady}</span>
       {needRefresh && update && (
         <button type="button" className="rounded-lg bg-action px-3 py-1.5 font-semibold text-action-ink" onClick={() => void update()}>
@@ -153,7 +153,7 @@ export function Shell({ children }: { children: ReactNode }) {
       </a>
 
       {/* desktop: side rail on the start side */}
-      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-e border-hairline bg-surface/90 px-3 py-5 backdrop-blur lg:flex">
+      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-e border-hairline bg-surface/90 px-3 py-5 backdrop-blur lg:flex print:hidden">
         <div className="mb-6 flex items-center gap-2 px-2">
           <Logo />
           <div className="min-w-0">
@@ -171,17 +171,17 @@ export function Shell({ children }: { children: ReactNode }) {
 
       <div className="min-w-0 flex-1">
         {/* phone: compact header */}
-        <header className="sticky top-0 z-20 flex items-center gap-2 border-b border-hairline bg-paper/85 px-4 py-2.5 backdrop-blur lg:hidden">
+        <header className="sticky top-0 z-20 flex items-center gap-2 border-b border-hairline bg-paper/85 px-4 py-2.5 backdrop-blur lg:hidden print:hidden">
           <Logo />
           <span className="truncate font-bold">{t.app.name}</span>
         </header>
-        <main id="main" key={page} className="anim-fade mx-auto w-full max-w-6xl px-4 pt-5 pb-28 sm:px-6 lg:px-10 lg:pt-10 lg:pb-12">
+        <main id="main" key={page} className="anim-fade mx-auto w-full max-w-6xl px-4 pt-5 pb-28 sm:px-6 lg:px-10 lg:pt-10 lg:pb-12 print:max-w-none print:p-0">
           {children}
         </main>
       </div>
 
       {/* phone: bottom bar with the 4 main pages and 'more' */}
-      <nav aria-label={t.nav.main} className="fixed inset-x-0 bottom-0 z-30 flex border-t border-hairline bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
+      <nav aria-label={t.nav.main} className="fixed inset-x-0 bottom-0 z-30 flex border-t border-hairline bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden print:hidden">
         {MAIN_PAGES.map((id) => (
           <NavLink key={id} id={id} active={page === id} variant="bar" />
         ))}

@@ -1,0 +1,277 @@
+/**
+ * The result of a Jominy experiment as the five numbered steps of lecture 04 p.7, each with its value
+ * and sources. Between steps 3 and 5 the book route is shown: J50 -> DI (Figure 6.8) -> Dc (Figure 6.6),
+ * with the conduction model beside the chart value, and Dc for H = 1.0 and H = 0.35 for comparison.
+ * Deep and shallow hardening are explained in words; J50 is never forced to a number.
+ * Pure presentation: every value comes from fiveSteps() in src/lib.
+ */
+import type { ReactNode } from 'react';
+import { t } from '../../i18n/ar';
+import { digits, formatInchMm, formatNumber, formatQuantity, isolate, NO_VALUE } from '../../i18n/format';
+import { LECTURE_STEPS_SOURCE, quenchChoices, type FiveSteps } from '../../lib/fiveSteps';
+import type { EngineWarning, ProvenanceItem, Result } from '../../lib/result';
+import { sixteenthsToInches } from '../../lib/units';
+import { ProvenanceList } from '../ProvenanceBadge';
+
+const HIDDEN_CODES = new Set(['DEEP_HARDENING', 'SHALLOW_HARDENING', 'FEW_READINGS', 'UNEVEN_SPACING', 'HRC_OUT_OF_RANGE', 'DUPLICATE_POSITION', 'READING_RISE']);
+
+function Notes({ warnings }: { warnings: readonly EngineWarning[] }) {
+  const list = warnings.filter((w) => !HIDDEN_CODES.has(w.code));
+  if (!list.length) return null;
+  return (
+    <ul className="mt-1.5 space-y-0.5 text-xs leading-5">
+      {list.map((w, i) => (
+        <li key={i} className={w.level === 'warning' ? 'text-warn' : 'text-muted'}>
+          {w.messageAr}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Step({ n, title, body, children, tone = 'step' }: { n: number | null; title: string; body: string; children: ReactNode; tone?: 'step' | 'route' }) {
+  return (
+    <li className={`relative rounded-xl border p-3.5 ${tone === 'route' ? 'border-dashed border-indigo/40 bg-indigo/5' : 'border-hairline bg-surface'}`} data-step={n ?? 'route'}>
+      <div className="flex items-start gap-3">
+        <span
+          aria-hidden={n == null}
+          className={`num grid size-7 shrink-0 place-items-center rounded-full text-sm font-semibold ${tone === 'route' ? 'border border-indigo/50 text-indigo' : 'bg-ink text-surface'}`}
+        >
+          {n == null ? '↓' : isolate(String(n))}
+        </span>
+        <div className="min-w-0 flex-1">
+          <h3 className="font-semibold leading-7">{title}</h3>
+          <p className="text-xs leading-5 text-muted">{body}</p>
+          <div className="mt-2">{children}</div>
+        </div>
+      </div>
+    </li>
+  );
+}
+
+function Value({ children, prov }: { children: ReactNode; prov: readonly ProvenanceItem[] }) {
+  return (
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+      <span className="text-lg leading-7 font-semibold">{children}</span>
+      <ProvenanceList items={prov} />
+    </div>
+  );
+}
+
+const Pending = ({ text }: { text: string }) => <p className="text-sm text-muted">{text}</p>;
+
+/** A length result in inches: the value, or its bound in words. */
+function Inches({ r }: { r: Result }) {
+  if (r.value != null) return <span className="num">{formatInchMm(r.value, 2, 1)}</span>;
+  if (r.bound?.lower !== undefined)
+    return (
+      <span>
+        {t.jominy.steps.larger} <span className="num">{formatInchMm(r.bound.lower, 2, 1)}</span>
+      </span>
+    );
+  if (r.bound?.upper !== undefined)
+    return (
+      <span>
+        {t.jominy.steps.smaller} <span className="num">{formatInchMm(r.bound.upper, 2, 1)}</span>
+      </span>
+    );
+  return <span className="text-muted">{t.jominy.steps.noValue}</span>;
+}
+
+export interface FiveStepsViewProps {
+  steps: FiveSteps;
+  /** when given, step 4 is a select; otherwise it shows the chosen row (report) */
+  onChooseH?: (key: string | null) => void;
+  /** the 'هل تتقسّى قطعتي؟' button */
+  onOpenBar?: () => void;
+}
+
+export function FiveStepsView({ steps, onChooseH, onOpenBar }: FiveStepsViewProps) {
+  const s = t.jominy.steps;
+  const { status, readings, h50, j50, di, quench, dc, comparison } = steps;
+  const ready = status === 'ok' || status === 'deep' || status === 'shallow';
+  const first = readings[0];
+  const last = readings[readings.length - 1];
+
+  return (
+    <section aria-labelledby="five-steps-title" className="space-y-3">
+      <div>
+        <h2 id="five-steps-title" className="text-lg font-bold">
+          {s.title}
+        </h2>
+        <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-5 text-muted">
+          <span>{s.lead}</span>
+          <ProvenanceList items={[{ badge: 'lecture', source: LECTURE_STEPS_SOURCE, noteAr: s.methodSource }]} />
+        </p>
+      </div>
+
+      <ol className="grid gap-2.5">
+        {/* 1) Jominy curve */}
+        <Step n={1} title={s.s1} body={s.s1Body}>
+          {first && last ? (
+            <Value prov={[{ badge: 'input' }]}>
+              <span className="text-base font-normal">
+                {s.readingsCount} <span className="num font-semibold">{formatNumber(readings.length, { digits: 0 })}</span>، {s.from}{' '}
+                <span className="num">{isolate(`J = ${formatPlain(first.J)}`)}</span> {s.to} <span className="num">{isolate(`J = ${formatPlain(last.J)}`)}</span>
+              </span>
+            </Value>
+          ) : (
+            <Pending text={s.needReadings} />
+          )}
+        </Step>
+
+        {/* 2) 50% martensite hardness */}
+        <Step n={2} title={s.s2} body={s.s2Body}>
+          {h50 ? (
+            <>
+              {h50.value != null ? (
+                <Value prov={h50.provenance}>
+                  <span className="num">{formatQuantity(h50.value, 'HRC', { digits: 1 })}</span>
+                </Value>
+              ) : (
+                <p className="text-sm text-muted">{NO_VALUE}</p>
+              )}
+              <Notes warnings={h50.warnings} />
+            </>
+          ) : (
+            <Pending text={status === 'no-readings' ? s.needReadings : s.needCarbon} />
+          )}
+        </Step>
+
+        {/* 3) J50 */}
+        <Step n={3} title={s.s3} body={s.s3Body}>
+          {!ready || !j50 ? (
+            <Pending text={s.waiting} />
+          ) : status === 'ok' && j50.value != null ? (
+            <Value prov={j50.provenance.filter((p) => p.badge === 'computed')}>
+              <span className="num">{isolate(`J50 = ${formatPlain(j50.value)}`)}</span>{' '}
+              <span className="num text-sm font-normal text-muted">{formatInchMm(sixteenthsToInches(j50.value), 3, 2)}</span>
+            </Value>
+          ) : (
+            <div data-case={status} role="note" className="rounded-lg border border-sand/60 bg-sand/10 p-3 text-sm leading-6">
+              <p className="font-semibold">{status === 'deep' ? s.deepTitle : s.shallowTitle}</p>
+              <p>{status === 'deep' ? s.deepBody : s.shallowBody}</p>
+              <p className="mt-1 text-muted">
+                {status === 'deep' ? s.farther : s.closer}{' '}
+                <span className="num">{isolate(`J = ${formatPlain(status === 'deep' ? last!.J : first!.J)}`)}</span>
+              </p>
+            </div>
+          )}
+        </Step>
+
+        {/* book route: J50 -> DI (Figure 6.8) */}
+        <Step n={null} title={s.route} body={s.routeBody} tone="route">
+          {ready && di ? (
+            <>
+              <Value prov={di.provenance}>
+                <span className="num">{isolate('DI')}</span> <Inches r={di} />
+              </Value>
+              <Notes warnings={di.warnings} />
+            </>
+          ) : (
+            <Pending text={s.waiting} />
+          )}
+        </Step>
+
+        {/* 4) quench severity H */}
+        <Step n={4} title={s.s4} body={s.s4Body}>
+          {onChooseH ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                value={quench?.key ?? ''}
+                onChange={(e) => onChooseH(e.target.value || null)}
+                aria-label={s.chooseH}
+                className="max-w-full rounded-lg border border-hairline bg-surface px-2.5 py-1.5 text-sm outline-none transition-colors duration-300 focus:border-action"
+              >
+                <option value="">{s.chooseH}</option>
+                {quenchChoices().map((c) => (
+                  <option key={c.key} value={c.key} disabled={!c.inFigure}>
+                    {`${isolate(`H = ${c.key}`)}، ${c.row.mediumAr}${c.row.stateAr ? `، ${c.row.stateAr}` : ''}${c.inFigure ? '' : ` (${s.outOfFigure})`}`}
+                  </option>
+                ))}
+              </select>
+              {quench && <ProvenanceList items={quench.provenance} />}
+            </div>
+          ) : quench ? (
+            <Value prov={quench.provenance}>
+              <span className="num">{isolate(`H = ${quench.key}`)}</span>{' '}
+              <span className="text-sm font-normal">
+                {quench.row.mediumAr}
+                {quench.row.stateAr ? `، ${quench.row.stateAr}` : ''}
+              </span>
+            </Value>
+          ) : (
+            <Pending text={s.needH} />
+          )}
+        </Step>
+
+        {/* 5) Dc */}
+        <Step n={5} title={s.s5} body={s.s5Body}>
+          {!ready ? (
+            <Pending text={s.waiting} />
+          ) : !dc ? (
+            <Pending text={s.needH} />
+          ) : (
+            <>
+              <Value prov={dc.provenance}>
+                <span className="num">{isolate('Dc')}</span> <Inches r={dc} />
+              </Value>
+              {dc.crossCheck.model != null && (
+                <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
+                  <span>{s.model}:</span>
+                  <span className="num text-ink">{formatInchMm(dc.crossCheck.model, 2, 1)}</span>
+                  {dc.crossCheck.difference != null && (
+                    <span>
+                      ({s.difference} <span className="num">{formatQuantity(dc.crossCheck.difference, 'in', { digits: 2, sign: true })}</span>)
+                    </span>
+                  )}
+                  <ProvenanceList items={[dc.crossCheck.provenance]} />
+                </div>
+              )}
+              <Notes warnings={dc.warnings} />
+            </>
+          )}
+          {ready && comparison.length > 0 && (
+            <div className="mt-3 border-t border-hairline pt-2.5">
+              <div className="text-xs text-muted">{s.comparison}</div>
+              <ul className="mt-1 grid gap-1.5 sm:grid-cols-2">
+                {comparison.map((m) => (
+                  <li key={m.H} className="rounded-lg bg-paper px-2.5 py-1.5 text-sm">
+                    <div className="text-xs text-muted">
+                      <span className="num">{isolate(`H = ${formatPlain(m.H, 2)}`)}</span> {m.mediumAr}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-x-2">
+                      <span className="font-semibold">
+                        <span className="num">{isolate('Dc')}</span> <Inches r={m.dc} />
+                      </span>
+                      <ProvenanceList items={m.dc.provenance} />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </Step>
+      </ol>
+
+      {onOpenBar && (
+        <div className="flex flex-wrap items-center gap-3 pt-1">
+          <button
+            type="button"
+            onClick={onOpenBar}
+            disabled={readings.length < 2}
+            className="rounded-xl bg-action px-5 py-2.5 font-semibold text-action-ink shadow-card transition-[filter,opacity] duration-300 hover:brightness-110 disabled:opacity-50"
+          >
+            {s.barButton}
+          </button>
+          <span className="text-xs text-muted">{s.barButtonHint}</span>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** digits only, for building a larger isolated run */
+function formatPlain(v: number, d = 2): string {
+  return digits(v, { digits: d });
+}

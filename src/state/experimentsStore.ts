@@ -27,6 +27,14 @@ export interface Experiment {
   scale: 'HRC';
   readings: Reading[];
   notes: string;
+  /** H chosen from Table 6.1, as printed ('0.35', '∞'); null until chosen */
+  quenchKey: string | null;
+  /** report: the student's name */
+  student: string;
+  /** report: date of the test (YYYY-MM-DD), empty when not given */
+  testDate: string;
+  /** report: the discussion the student writes (the app never writes it) */
+  discussion: string;
   /** ISO date-time */
   createdAt: string;
 }
@@ -98,6 +106,10 @@ export function parseExperiment(raw: unknown): Experiment | string {
     scale: 'HRC',
     readings,
     notes: typeof o.notes === 'string' ? o.notes : '',
+    quenchKey: typeof o.quenchKey === 'string' ? o.quenchKey : null,
+    student: typeof o.student === 'string' ? o.student : '',
+    testDate: typeof o.testDate === 'string' ? o.testDate : '',
+    discussion: typeof o.discussion === 'string' ? o.discussion : '',
     createdAt,
   };
 }
@@ -121,6 +133,10 @@ export function createExperimentsStore(storage: SafeStorage = safeStorage) {
             scale: 'HRC',
             readings: (input.readings ?? []).map((r) => ({ ...r })),
             notes: input.notes ?? '',
+            quenchKey: input.quenchKey ?? null,
+            student: input.student ?? '',
+            testDate: input.testDate ?? '',
+            discussion: input.discussion ?? '',
             createdAt: new Date().toISOString(),
           };
           set({ experiments: [...get().experiments, e] });
@@ -181,6 +197,12 @@ export function createExperimentsStore(storage: SafeStorage = safeStorage) {
         name: 'hardenlab.experiments',
         version: EXPORT_VERSION,
         storage: createJSONStorage(() => storage),
+        // experiments saved before the report fields existed get their defaults
+        merge: (persisted, current) => {
+          const p = persisted as { experiments?: unknown[] } | undefined;
+          const list = Array.isArray(p?.experiments) ? p.experiments.map(parseExperiment).filter((e): e is Experiment => typeof e !== 'string') : [];
+          return { ...current, experiments: list };
+        },
         partialize: (s) => ({ experiments: s.experiments }),
       },
     ),

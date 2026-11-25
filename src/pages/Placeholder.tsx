@@ -1,9 +1,10 @@
+import type { ReactNode } from 'react';
 import type { PageId } from '../app/pages';
 import { Icon } from '../components/Icon';
 import { t } from '../i18n/ar';
 import { useNavStore } from '../state/navStore';
 
-export function Placeholder({ page }: { page: PageId }) {
+export function Placeholder({ page, children }: { page: PageId; children?: ReactNode }) {
   const go = useNavStore((s) => s.go);
   return (
     <div className="space-y-4">
@@ -13,6 +14,7 @@ export function Placeholder({ page }: { page: PageId }) {
         </span>
         {t.pages[page].title}
       </h1>
+      {children}
       <div className="rounded-2xl border border-dashed border-hairline bg-surface/70 p-6 text-muted">
         <p>{t.placeholder.lead}</p>
         <a

@@ -99,13 +99,15 @@ export function analyse(readings: readonly JominyReading[], C: number, unit: Pos
 
   if (pts.length < 6) warnings.push(warn('FEW_READINGS', `عدد القراءات ${pts.length} أقل من 6؛ النتيجة أقل موثوقية`));
   for (const p of pts)
-    if (p.hrc < 20 || p.hrc > 70) warnings.push(warn('HRC_OUT_OF_RANGE', `القراءة ${fmt(p.hrc, 1)} HRC عند J = ${fmt(p.J, 2)} خارج المدى المعتاد من 20 إلى 70`));
+    if (p.hrc < 20 || p.hrc > 70) warnings.push(warn('HRC_OUT_OF_RANGE', `القراءة ${fmt(p.hrc, 1)} HRC عند J = ${fmt(p.J, 2)} خارج المدى المعتاد من 20 إلى 70`, { at: [p.J] }));
   for (let i = 0; i < pts.length - 1; i++) {
     const a = pts[i]!;
     const b = pts[i + 1]!;
-    if (Math.abs(b.J - a.J) < 1e-9) warnings.push(warn('DUPLICATE_POSITION', `قراءتان عند الموضع نفسه J = ${fmt(a.J, 2)}`));
+    if (Math.abs(b.J - a.J) < 1e-9) warnings.push(warn('DUPLICATE_POSITION', `قراءتان عند الموضع نفسه J = ${fmt(a.J, 2)}`, { at: [a.J] }));
     if (b.hrc - a.hrc > 2)
-      warnings.push(warn('READING_RISE', `ترتفع الصلادة بمقدار ${fmt(b.hrc - a.hrc, 1)} HRC من J = ${fmt(a.J, 2)} إلى J = ${fmt(b.J, 2)}؛ تحقق من القراءة`));
+      warnings.push(
+        warn('READING_RISE', `ترتفع الصلادة بمقدار ${fmt(b.hrc - a.hrc, 1)} HRC من J = ${fmt(a.J, 2)} إلى J = ${fmt(b.J, 2)}؛ تحقق من القراءة`, { at: [b.J] }),
+      );
   }
   const gaps = pts.slice(1).map((p, i) => p.J - pts[i]!.J);
   if (gaps.length > 1 && Math.max(...gaps) - Math.min(...gaps) > SPACING_TOLERANCE)

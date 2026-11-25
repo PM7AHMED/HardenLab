@@ -48,6 +48,9 @@ export const FORMULAS = {
   barProfile: () => 'profile between the four chart radii: monotone cubic (Fritsch-Carlson) in r, zero slope at the axis',
   /** select.ts: steel selection rule */
   selectSteels: () => 'Dc = Fig 6.6(DI_avg, H); keep Dc >= required diameter; sort by relative cost',
+  /** band.ts: a reading against the 4145H hardenability band of Fig 6.9(b) */
+  bandCheck: (uncertainty: number) =>
+    `inside when lower(x) <= HRC <= upper(x), limits linear between drawn points; within ${fmt(uncertainty, 2)} HRC of a limit: on the edge`,
   /** units.ts: every displayed unit conversion */
   unitConversion: () => 'mm = in × 25.4 ; J (1/16 in) = in × 16',
 } as const;
