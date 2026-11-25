@@ -11,6 +11,7 @@ import { fig6_6 } from '../data/book/fig6_6';
 import { table6_1 } from '../data/book/table6_1';
 import { lookupFamily } from './interp';
 import { ar } from './arabicText';
+import { FORMULAS } from './formulas';
 import { fmt, info, infoIsolated, nullResult, warn, type EngineWarning, type ProvenanceItem, type Result } from './result';
 
 export const H_MIN = 0.1;
@@ -168,9 +169,6 @@ export function foHalf(Bi: number): number {
   return v;
 }
 
-const MODEL_FORMULA =
-  'DI = Dc x sqrt(Fo_half(H x Dc) / Fo_half(inf)); infinite cylinder, Bi = H x D with H in 1/in (h/2k); centre series with lambda J1(lambda) = Bi J0(lambda), 40 terms; Fo_half: centre at half of (T0 - Tq)';
-
 /** Model DI from Dc (in) and H (1/in). */
 export function diFromDcModel(Dc: number, H: number): number | null {
   if (!(Dc > 0) || !(H > 0)) return null;
@@ -215,7 +213,7 @@ export interface GrossmannResult extends Result {
 const crossCheck = (chart: number | null, model: number | null): CrossCheck => ({
   model,
   difference: chart != null && model != null ? model - chart : null,
-  provenance: { badge: 'computed', formula: MODEL_FORMULA, noteAr: ar('نموذج توصيل حراري للمقارنة فقط') },
+  provenance: { badge: 'computed', formula: FORMULAS.grossmannModel(), noteAr: ar('نموذج توصيل حراري للمقارنة فقط') },
 });
 
 function byDefinition(value: number): Pick<GrossmannResult, 'provenance' | 'warnings'> {
@@ -239,7 +237,7 @@ function chartLookup(H: number, at: number, inverse: boolean): GrossmannResult |
     paramEffect: inverse ? 'decreasing' : 'increasing',
   });
   const prov: ProvenanceItem[] = [figProv];
-  if (L.used.length === 2) prov.unshift({ badge: 'computed', formula: `interpolation in log10 H between the Figure 6.6 curves H = ${L.used.join(' and H = ')}` });
+  if (L.used.length === 2) prov.unshift({ badge: 'computed', formula: FORMULAS.fig66LogH(L.used) });
   const warnings: EngineWarning[] = [];
   if (L.value == null)
     warnings.push(

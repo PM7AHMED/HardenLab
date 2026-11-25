@@ -9,7 +9,7 @@ import type { Provenance, SourceRef } from '../data/types';
 export interface ProvenanceItem {
   badge: Provenance;
   source?: SourceRef;
-  /** the formula used ('computed' items always carry one) */
+  /** the formula used, built by src/lib/formulas.ts ('computed' items always carry one) */
   formula?: string;
   /** reading uncertainty of a digitized figure, in that figure's axis units */
   uncertainty?: { x: number; y: number; xUnit: string; yUnit: string };

@@ -10,9 +10,10 @@ export const PDI = '⁩';
 
 const LTR_START = /[A-Za-z0-9∞]/;
 // a run starts with a Latin letter, digit or ∞ and continues through Latin symbols;
-// a space or operator is kept only when another Latin token follows it
+// a space or operator is kept only when another Latin token (or a unit such as °C) follows it;
+// a closing parenthesis stays in the run before a space, Latin text, an Arabic comma or semicolon
 const LTR_RUN =
-  /[A-Za-z0-9∞](?:[A-Za-z0-9∞.%°/×_'″′]|[ ]?[=×+\-–<>≈±/][ ]?(?=[A-Za-z0-9∞(])|[ ](?=[A-Za-z0-9∞(])|\((?=[A-Za-z0-9∞])|\)(?=[ A-Za-z0-9∞]|$))*/g;
+  /[A-Za-z0-9∞](?:[A-Za-z0-9∞.%°/×_'″′]|[ ]?[=×+\-–<>≈±/][ ]?(?=[A-Za-z0-9∞(])|[ ](?=[A-Za-z0-9∞(]|°[A-Za-z])|\((?=[A-Za-z0-9∞])|\)(?=[ A-Za-z0-9∞،؛]|$))*/g;
 
 /** Wrap every Latin/number run of a plain string in LTR isolates. */
 export function ar(text: string): string {

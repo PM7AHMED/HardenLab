@@ -11,6 +11,7 @@ import type { DigitizedFigure } from '../data/types';
 import { lookupX, lookupY, monotoneEnvelope, type Point } from './interp';
 import { hardness50M } from './jominy';
 import { ar } from './arabicText';
+import { FORMULAS } from './formulas';
 import { fmt, info, mergeWarnings, nullResult, warn, type EngineWarning, type ProvenanceItem, type Result } from './result';
 
 export type Medium = 'water' | 'oil';
@@ -259,8 +260,8 @@ export function barHardness(jominy: JominyCurve, diameterIn: number, medium: Med
     warnings.push(warn('LOW_CONFIDENCE', 'جزء من النتيجة يعتمد على مواضع جوميني فوق 20 في الشكل 6.10، فهو منخفض الثقة'));
   const provenance: ProvenanceItem[] = [
     figProv,
-    { badge: 'computed', formula: 'hardness = Jominy curve at the equivalent position (linear between readings)' },
-    { badge: 'computed', formula: 'profile between the four chart radii: monotone cubic (Fritsch-Carlson) in r, zero slope at the axis', noteAr: ar('الشكل بين النقاط تقريبي بالاستيفاء') },
+    { badge: 'computed', formula: FORMULAS.barEquivalent() },
+    { badge: 'computed', formula: FORMULAS.barProfile(), noteAr: ar('الشكل بين النقاط تقريبي بالاستيفاء') },
     ...h50.provenance,
   ];
   return {

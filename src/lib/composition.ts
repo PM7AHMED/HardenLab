@@ -11,6 +11,7 @@ import { table6_3, type Element } from '../data/book/table6_3';
 import type { DigitizedFigure } from '../data/types';
 import { lookupFamily, lookupTable, lookupY } from './interp';
 import { ar } from './arabicText';
+import { FORMULAS } from './formulas';
 import {
   fmt,
   info,
@@ -139,8 +140,8 @@ export function baseDI(C: number, grainSize: number): Result & { method: 'table'
             badge: 'computed',
             formula:
               lo === hi
-                ? `linear interpolation in C between Table 6.3 rows ${a.rows.map((r) => TABLE_ROW_KEYS[r]).join(' and ')} (grain size ${lo})`
-                : `linear interpolation in C, then in grain-size number between columns ${lo} and ${hi}: base = B${lo} + ${fmt(t, 3)} x (B${hi} - B${lo})`,
+                ? FORMULAS.baseDIRows(a.rows.map((r) => TABLE_ROW_KEYS[r]!), lo)
+                : FORMULAS.baseDIColumns(lo, hi, t),
           },
           tableProv,
         ];
@@ -152,7 +153,7 @@ export function baseDI(C: number, grainSize: number): Result & { method: 'table'
   const L = lookupFamily(curves, grainSize, C, { space: 'linear', inverse: false, trend: 'increasing', paramEffect: 'decreasing' });
   const prov: ProvenanceItem[] = [figureProv(fig6_11)];
   if (L.used.length === 2)
-    prov.unshift({ badge: 'computed', formula: `linear interpolation in grain-size number between the Figure 6.11 curves ${L.used.join(' and ')}` });
+    prov.unshift({ badge: 'computed', formula: FORMULAS.baseDIFigure(L.used) });
   if (L.value == null) {
     const ranges = L.used
       .map((gs) => {
@@ -253,7 +254,7 @@ export function factor(element: AlloyElement, wt: number): FactorResult {
       value,
       unit,
       provenance: [
-        { badge: 'computed', formula: `linear between F(0) = 1 (Figure 6.12) and F(${xFirst}) = ${f0} (Table 6.3)` },
+        { badge: 'computed', formula: FORMULAS.factorBelowTable(xFirst, f0) },
         figureProv(fig6_12),
         tableProv,
       ],
@@ -272,7 +273,7 @@ export function factor(element: AlloyElement, wt: number): FactorResult {
       unit,
       provenance: exact
         ? [tableProv]
-        : [{ badge: 'computed', formula: `linear interpolation between Table 6.3 rows ${L.rows.map((r) => TABLE_ROW_KEYS[r]).join(' and ')} (${el})` }, tableProv],
+        : [{ badge: 'computed', formula: FORMULAS.factorTableRows(L.rows.map((r) => TABLE_ROW_KEYS[r]!), el) }, tableProv],
       warnings: flags,
       ...base,
       auditIds: flags.map((w) => w.auditId!).filter(Boolean),
@@ -315,7 +316,7 @@ export function factor(element: AlloyElement, wt: number): FactorResult {
     provenance: [
       {
         badge: 'computed',
-        formula: `F(x) = F_table(${xEnd}) x F_fig(x) / F_fig(${xEnd}) = ${tableAtEnd} x ${fmt(raw, 4)} / ${fmt(figAtEnd, 4)}`,
+        formula: FORMULAS.factorFigureScaled(xEnd, tableAtEnd, raw, figAtEnd),
         noteAr: ar('محسوب من شكل الكتاب بعد ربطه بالجدول 6.3'),
       },
       figureProv(fig6_12),
@@ -361,7 +362,7 @@ export function idealDiameter(composition: Composition, grainSize: number): Idea
   const warnings = mergeWarnings(...steps.map((s) => s.result.warnings));
   const missing = steps.filter((s) => s.result.value == null);
   const provenance = mergeProvenance(
-    [{ badge: 'computed', formula: `DI = base x ${steps.slice(1).map((s) => `F_${s.key}`).join(' x ') || '1'}` }],
+    [{ badge: 'computed', formula: FORMULAS.idealDiameterProduct(steps.slice(1).map((s) => s.key)) }],
     ...steps.map((s) => s.result.provenance),
   );
   if (missing.length === 0) {

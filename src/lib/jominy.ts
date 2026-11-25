@@ -10,6 +10,7 @@ import { halfMartensiteHardness, jominyCoolingRates } from '../data/lecture/lect
 import { dcFromDI, type GrossmannResult } from './grossmann';
 import { lookupTable, lookupX, lookupY } from './interp';
 import { ar } from './arabicText';
+import { FORMULAS } from './formulas';
 import { fmt, info, mergeProvenance, mergeWarnings, nullResult, warn, type EngineWarning, type ProvenanceItem, type Result } from './result';
 import { inchesToSixteenths, mmToInches } from './units';
 
@@ -45,7 +46,7 @@ export function hardness50M(C: number): Result {
       LECTURE_ROWS.map((r) => r.hrc),
       C,
     );
-    const prov: ProvenanceItem[] = L.rows.length === 1 ? [lectureProv] : [{ badge: 'computed', formula: 'linear interpolation in C between lecture table rows' }, lectureProv];
+    const prov: ProvenanceItem[] = L.rows.length === 1 ? [lectureProv] : [{ badge: 'computed', formula: FORMULAS.h50LectureRows() }, lectureProv];
     return {
       value: L.value,
       unit,
@@ -59,7 +60,7 @@ export function hardness50M(C: number): Result {
     value,
     unit,
     provenance: [
-      { badge: 'computed', formula: `linear between ${h0} HRC at ${LECTURE_C_MAX}% C (lecture 04) and ${BOOK_HRC} HRC at ${BOOK_C}% C (book)` },
+      { badge: 'computed', formula: FORMULAS.h50BetweenSources(h0, LECTURE_C_MAX, BOOK_HRC, BOOK_C) },
       lectureProv,
       bookProv,
     ],
@@ -114,7 +115,7 @@ export function analyse(readings: readonly JominyReading[], C: number, unit: Pos
   if (h50.value == null || pts.length === 0)
     return { ...nullResult('1/16 in', mergeWarnings(warnings, h50.warnings)), ...base, relation: null };
   const target = h50.value;
-  const prov = mergeProvenance([{ badge: 'computed', formula: `J50 = first crossing of ${fmt(target, 2)} HRC, linear between neighbouring readings` }], h50.provenance);
+  const prov = mergeProvenance([{ badge: 'computed', formula: FORMULAS.j50Crossing(target) }], h50.provenance);
   const w = mergeWarnings(warnings, h50.warnings);
 
   if (pts[0]!.hrc < target) {
@@ -193,7 +194,7 @@ export function coolingRateAt(J: number): CoolingRateResult {
           warnings: [info('SECONDARY_SOURCE', 'قيمة المحاضرة معروضة للمقارنة فقط، والمعتمد مقياس الكتاب')],
         };
   const prov: ProvenanceItem[] = [
-    { badge: 'computed', formula: 'linear interpolation in log10(rate) between neighbouring labels of the top scale' },
+    { badge: 'computed', formula: FORMULAS.coolingRateLog() },
     {
       badge: 'book-figure',
       source: fig6_10a.source,
@@ -251,7 +252,7 @@ export function jominyChain(readings: readonly JominyReading[], C: number, H: nu
   const dcAt = (h: number): GrossmannResult => {
     if (di.value != null) return dcFromDI(di.value, h);
     const r = propagate(di, (x) => dcFromDI(x, h));
-    return { ...r, H: h, crossCheck: { model: null, difference: null, provenance: { badge: 'computed', formula: 'not evaluated for a bound' } }, curvesUsed: [] };
+    return { ...r, H: h, crossCheck: { model: null, difference: null, provenance: { badge: 'computed', formula: FORMULAS.notEvaluatedForBound() } }, curvesUsed: [] };
   };
   const dcByMedium = table6_1.rows
     .filter((r) => OIL_WATER.test(r.medium))

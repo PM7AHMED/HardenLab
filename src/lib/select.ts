@@ -4,6 +4,7 @@
  */
 import { table6_2 } from '../data/book/table6_2';
 import { dcFromDI, type GrossmannResult } from './grossmann';
+import { FORMULAS } from './formulas';
 import { fmt, info, nullResult, warn, type EngineWarning, type Result } from './result';
 
 export interface SteelOption {
@@ -61,7 +62,7 @@ export function selectSteels(diameterIn: number, H: number): SelectionResult {
     unit: '',
     provenance: [
       { badge: 'book-table', source: table6_2.source },
-      { badge: 'computed', formula: 'Dc = Fig 6.6(DI_avg, H); keep Dc >= required diameter; sort by relative cost' },
+      { badge: 'computed', formula: FORMULAS.selectSteels() },
     ],
     warnings,
     evaluated,

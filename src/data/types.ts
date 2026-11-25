@@ -1,6 +1,6 @@
 /** Shared data types for source data. Values here are data, never computed science. */
 
-export type Provenance = 'book-table' | 'book-figure' | 'lecture' | 'computed' | 'illustrative';
+export type Provenance = 'book-table' | 'book-figure' | 'lecture' | 'computed' | 'input' | 'illustrative';
 
 export interface SourceRef {
   document: 'book' | 'lecture04';

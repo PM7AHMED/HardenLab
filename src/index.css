@@ -1,12 +1,138 @@
 @import "tailwindcss";
 
+/* Self-hosted fonts (bundled from @fontsource, no network at run time) */
+@import "@fontsource/ibm-plex-sans-arabic/arabic-400.css";
+@import "@fontsource/ibm-plex-sans-arabic/arabic-500.css";
+@import "@fontsource/ibm-plex-sans-arabic/arabic-600.css";
+@import "@fontsource/ibm-plex-sans-arabic/arabic-700.css";
+@import "@fontsource/ibm-plex-sans-arabic/latin-400.css";
+@import "@fontsource/ibm-plex-sans-arabic/latin-600.css";
+@import "@fontsource/jetbrains-mono/latin-400.css";
+@import "@fontsource/jetbrains-mono/latin-600.css";
+
+/* ---------------- 'Quench gradient' identity (see CLAUDE.md) ---------------- */
 :root {
-  color-scheme: light dark;
-  font-family: "Noto Sans Arabic", "Segoe UI", Tahoma, system-ui, sans-serif;
+  color-scheme: light;
+  --paper: #f3f5f7;
+  --surface: #ffffff;
+  --ink: #142033;
+  --muted: #5b6576;
+  --hairline: #e3e7ec;
+  --grid: rgb(20 32 51 / 0.045);
+  --grid-major: rgb(20 32 51 / 0.07);
+  --action: #0b8fc7;
+  --action-ink: #ffffff;
+  --action-soft: rgb(11 143 199 / 0.1);
+  --indigo: #2e2a7a;
+  --teal: #1e9a8a;
+  --sand: #d8b36a;
+  --water: #0b8fc7;
+  --warn: #9a5b00;
+  --shadow: 0 1px 2px rgb(20 32 51 / 0.06), 0 4px 16px rgb(20 32 51 / 0.06);
+}
+
+/* dark theme: chosen in the rail (or 'system' + a dark system setting, resolved in themeStore.ts).
+   Never applied to print: the printed report always uses the light theme. */
+@media not print {
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --paper: #0f151d;
+    --surface: #171f2a;
+    --ink: #e6ebf2;
+    --muted: #98a3b3;
+    --hairline: #283342;
+    --grid: rgb(230 235 242 / 0.04);
+    --grid-major: rgb(230 235 242 / 0.065);
+    --action: #3cb2e3;
+    --action-ink: #06202c;
+    --action-soft: rgb(60 178 227 / 0.14);
+    --indigo: #8f8ae0; /* the indigo line stays readable on a dark surface */
+    --warn: #e0a64a;
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 16px rgb(0 0 0 / 0.25);
+  }
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-hairline: var(--hairline);
+  --color-action: var(--action);
+  --color-action-ink: var(--action-ink);
+  --color-action-soft: var(--action-soft);
+  --color-indigo: var(--indigo);
+  --color-teal: var(--teal);
+  --color-sand: var(--sand);
+  --color-warn: var(--warn);
+  --font-sans: "IBM Plex Sans Arabic", "Segoe UI", Tahoma, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", monospace;
+  --shadow-card: var(--shadow);
+}
+
+html {
+  background: var(--paper);
+}
+
+body {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  /* faint engineering grid: 8 px minor, 40 px major */
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(var(--grid-major) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-major) 1px, transparent 1px),
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 40px 40px, 40px 40px, 8px 8px, 8px 8px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* numbers use the mono face with even figures */
+.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
 }
 
 /* Latin symbols, units and numbers keep left-to-right order inside Arabic text */
 .ltr {
   direction: ltr;
   unicode-bidi: isolate;
+}
+
+:focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: 2px;
+}
+
+/* ---------------- motion: state changes take 0.3-0.8 s ---------------- */
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes sheet-up {
+  from { transform: translateY(100%); }
+  to { transform: none; }
+}
+@keyframes backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes jet-flow {
+  to { stroke-dashoffset: -24; }
+}
+.anim-fade { animation: fade-in 0.35s ease-out both; }
+.anim-sheet { animation: sheet-up 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.anim-backdrop { animation: backdrop-in 0.3s ease-out both; }
+.jet-flow { animation: jet-flow 0.6s linear infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

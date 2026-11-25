@@ -1,4 +1,5 @@
 /** Unit conversions. Internal length unit: inch. */
+import { FORMULAS } from './formulas';
 export const MM_PER_INCH = 25.4;
 /** one Jominy unit = 1/16 in = 1.5875 mm */
 export const INCH_PER_SIXTEENTH = 1 / 16;
@@ -13,3 +14,20 @@ export const mmToInches = (mm: number): number => mm / MM_PER_INCH;
 export function formatInchMm(inch: number, inchDigits = 3, mmDigits = 1): string {
   return `${inch.toFixed(inchDigits)} in (${inchesToMm(inch).toFixed(mmDigits)} mm)`;
 }
+
+/** Convert a value in a data file's axis unit ('in', 'mm', '1/16 in') to inches. */
+export function toInches(value: number, unit: string): number {
+  switch (unit) {
+    case 'in':
+      return value;
+    case 'mm':
+      return mmToInches(value);
+    case '1/16 in':
+      return sixteenthsToInches(value);
+    default:
+      throw new Error(`toInches: unknown length unit '${unit}'`);
+  }
+}
+
+/** formula shown with every displayed unit conversion ('computed' badge) */
+export const CONVERSION_FORMULA = FORMULAS.unitConversion();

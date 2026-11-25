@@ -31,6 +31,8 @@ const fact = (id: string, page: number, section: string, textAr: string, values:
 });
 
 export const bookFacts: readonly BookFact[] = [
+  fact('hardenability-vs-hardness', 108, 'Introduction / Figure 6.2',
+    'قابلية التصليد هي استعداد الفولاذ للتصلّد عند الإخماد، وتُقاس بعمق الصلادة وتوزيعها عبر المقطع لا بأعلى صلادة يبلغها؛ فقد يبلغ فولاذ صلادة قصوى أعلى من فولاذ آخر وهو أقل منه قابلية للتصليد'),
   fact('severity-H-definition', 112, 'Section 6.3.1',
     'تُعرَّف شدة التبريد H بأنها نسبة معامل انتقال الحرارة بين الفولاذ ووسط الإخماد إلى الموصلية الحرارية للفولاذ، وأسرع تبريد ممكن يوافق قيمة لا نهائية لها'),
   fact('brine-composition', 112, 'Section 6.3.1',
