@@ -30,6 +30,27 @@ const TABLE_C_MAX = 0.9;
 
 const poly = (pts: readonly (readonly [number, number])[]) => pts.map(([x, y], i) => `${i ? 'L' : 'M'}${sx(x).toFixed(1)},${sy(y).toFixed(1)}`).join(' ');
 
+const ZONE_LABEL_H = 30;
+
+/** a two-line label centred in the band [from, to] % C, on a small background inset from the band's edges */
+function ZoneLabel({ from, to, lines, color, id }: { from: number; to: number; lines: readonly string[]; color: string; id: string }) {
+  const x0 = sx(from) + 2;
+  const w = sx(to) - sx(from) - 4;
+  const y0 = sy(0) - ZONE_LABEL_H - 4;
+  return (
+    <g data-zone-label={id} data-zone-x0={sx(from)} data-zone-x1={sx(to)}>
+      <rect x={x0} y={y0} width={w} height={ZONE_LABEL_H} rx="3" fill="var(--surface)" fillOpacity="0.92" stroke={color} strokeOpacity="0.45" strokeWidth="0.8" />
+      <text x={x0 + w / 2} y={y0 + 12} textAnchor="middle" fontSize="9.5" fill={color}>
+        {lines.map((l, i) => (
+          <tspan key={i} x={x0 + w / 2} dy={i === 0 ? 0 : 12}>
+            {l}
+          </tspan>
+        ))}
+      </text>
+    </g>
+  );
+}
+
 export interface Fig611ChartProps {
   grainSize: number;
   /** the engine's base DI curve for the chosen grain size */
@@ -50,12 +71,6 @@ export function Fig611Chart({ grainSize, curve, point, curveProvenance }: Fig611
         {/* zones above 0.8% C (p.119) and above the table's 0.90% C */}
         <rect x={sx(HYPER_C)} y={M.t} width={sx(X_MAX) - sx(HYPER_C)} height={PH} fill="var(--warn)" opacity="0.06" />
         <rect x={sx(TABLE_C_MAX)} y={M.t} width={sx(X_MAX) - sx(TABLE_C_MAX)} height={PH} fill="var(--muted)" opacity="0.08" />
-        <text x={sx(HYPER_C) + 4} y={M.t + 13} fontSize="10" fill="var(--warn)">
-          {s.hyperZone}
-        </text>
-        <text x={sx(TABLE_C_MAX) + 4} y={M.t + 27} fontSize="9.5" fill="var(--muted)">
-          {s.noTable}
-        </text>
 
         {xTicks.map((v, i) => (
           <g key={`x${i}`}>
@@ -73,9 +88,12 @@ export function Fig611Chart({ grainSize, curve, point, curveProvenance }: Fig611
             <text x={M.l - 8} y={sy(v) - 1} textAnchor="end" fontSize="11" fill="var(--ink)" className="num">
               {digits(v, { digits: 2, trim: false })}
             </text>
-            <text x={M.l - 8} y={sy(v) + 10} textAnchor="end" fontSize="9" fill="var(--muted)" className="num">
-              {digits(inchesToMm(v), { digits: 1 })}
-            </text>
+            {/* no mm sub-label at 0: the corner keeps the single x-axis label */}
+            {v > 0 && (
+              <text x={M.l - 8} y={sy(v) + 10} textAnchor="end" fontSize="9" fill="var(--muted)" className="num">
+                {digits(inchesToMm(v), { digits: 1 })}
+              </text>
+            )}
           </g>
         ))}
         <rect x={M.l} y={M.t} width={PW} height={PH} fill="none" stroke="var(--muted)" strokeOpacity="0.6" />
@@ -85,6 +103,10 @@ export function Fig611Chart({ grainSize, curve, point, curveProvenance }: Fig611
         <text transform={`translate(13 ${M.t + PH / 2}) rotate(-90)`} textAnchor="middle" fontSize="11.5" fill="var(--muted)">
           {s.svgY}
         </text>
+
+        {/* zone labels: each inside its own band (0.8-0.9 and 0.9-1.0% C), at the bottom where no curve is drawn */}
+        <ZoneLabel from={HYPER_C} to={TABLE_C_MAX} lines={s.hyperZone} color="var(--warn)" id="hyper" />
+        <ZoneLabel from={TABLE_C_MAX} to={X_MAX} lines={s.noTable} color="var(--muted)" id="no-table" />
 
         {/* the drawn curves of Figure 6.11 */}
         {fig6_11.curves.map((c) => {

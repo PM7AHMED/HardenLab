@@ -265,8 +265,9 @@ export const t = {
     tablePoints: ar('خلايا الجدول 6.3 للأحجام 6 إلى 8'),
     engineCurve: 'منحنى الحجم المختار كما يحسبه المختبر',
     current: 'النقطة الحالية',
-    hyperZone: ar('فوق 0.8% C'),
-    noTable: ar('لا قيم فوق 0.90% C'),
+    /** two lines each: the band labels inside Figure 6.11 */
+    hyperZone: ['فوق', ar('0.8% C')],
+    noTable: ['لا قيم فوق', ar('0.90% C')],
     grainTitle: 'لماذا تقل قابلية التصليد كلما نعمت الحبيبات؟',
     chain: ['حبيبات أنعم', 'مساحة أكبر لحدود الحبيبات', 'مواقع أكثر لتنوّي البيرلايت', 'قابلية تصليد أقل'],
     grainWarning: 'تحذير الكتاب',
