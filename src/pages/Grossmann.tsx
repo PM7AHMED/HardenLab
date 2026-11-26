@@ -161,25 +161,28 @@ export function Grossmann() {
 
           <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
             <ResultCard title={s.chart}>
-              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+              <div className="flex items-baseline gap-x-2">
                 <span className="num text-sm text-muted">{isolate(outSymbol)}</span>
                 <strong className="text-lg leading-7" data-chart-value={r.value ?? ''}>
-                  <InchesResult r={r} />
+                  <InchesResult
+                    r={r}
+                    stacked
+                    after={r.value != null && uncertainty != null ? <span className="num text-xs font-normal whitespace-nowrap text-muted">{formatPlusMinus(uncertainty, 'in', { digits: 2 })}</span> : undefined}
+                  />
                 </strong>
-                {r.value != null && uncertainty != null && <span className="num text-xs text-muted">{formatPlusMinus(uncertainty, 'in', { digits: 2 })}</span>}
               </div>
               <ProvenanceList items={r.provenance} className="mt-1" />
             </ResultCard>
             <ResultCard title={s.model} hint={s.modelHint}>
-              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+              <div className="flex items-baseline gap-x-2">
                 <span className="num text-sm text-muted">{isolate(outSymbol)}</span>
                 <strong className="text-lg leading-7" data-model-value={cc.model ?? ''}>
-                  <InchesResult r={{ value: cc.model, unit: 'in', provenance: [], warnings: [] }} />
+                  <InchesResult r={{ value: cc.model, unit: 'in', provenance: [], warnings: [] }} stacked />
                 </strong>
               </div>
               {cc.difference != null && (
-                <div className="text-xs text-muted">
-                  {s.difference} <span className="num">{formatQuantity(cc.difference, 'in', { digits: 3, sign: true })}</span>
+                <div className="mt-1 text-xs text-muted">
+                  {s.difference} <span className="num whitespace-nowrap">{formatQuantity(cc.difference, 'in', { digits: 3, sign: true })}</span>
                 </div>
               )}
               <ProvenanceList items={[cc.provenance]} className="mt-1" />

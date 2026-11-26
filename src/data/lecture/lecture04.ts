@@ -64,7 +64,7 @@ export const jominyQuenchTime = {
   titleAr: ar('مدة بقاء العينة على حامل الإخماد في اختبار جوميني'),
   descriptionAr: ar('تذكر المحاضرة 10 دقائق على الحامل بينما يذكر الكتاب نحو 20 دقيقة من الإخماد؛ المعتمد هو الكتاب لأنه المصدر الأساسي'),
   lecture: { minutes: 10, source: lectureRef('text', 'Determination of Hardenability: Jominy End Quench Test', 3), provenance: 'lecture' as const },
-  book: { minutes: 20, approximate: true, source: bookRef('text', 'Section 6.3.2', 114), provenance: 'book-table' as const },
+  book: { minutes: 20, approximate: true, source: bookRef('text', 'Section 6.3.2', 114), provenance: 'book-text' as const },
   /** the lecture also states readings every 1/16 in; the book adds 1/32 in near the quenched end */
   lectureReadingIntervalIn: 1 / 16,
 } as const;

@@ -13,6 +13,7 @@ import type { ProvenanceItem } from '../lib/result';
 
 const PILL: Record<Provenance, string> = {
   'book-table': 'border-ink/25 bg-surface text-ink',
+  'book-text': 'border-ink/20 bg-paper text-ink',
   'book-figure': 'border-teal/40 bg-teal/10 text-teal',
   lecture: 'border-sand/70 bg-sand/15 text-warn',
   computed: 'border-action/35 bg-action-soft text-action',
@@ -22,6 +23,7 @@ const PILL: Record<Provenance, string> = {
 
 const DOT: Record<Provenance, string> = {
   'book-table': 'bg-ink',
+  'book-text': 'bg-ink/55',
   'book-figure': 'bg-teal',
   lecture: 'bg-sand',
   computed: 'bg-action',

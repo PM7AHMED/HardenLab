@@ -59,7 +59,7 @@ export function collectSources(items: readonly ProvenanceItem[]): { sources: Sou
 }
 
 function stepsProvenance(steps: FiveSteps, overlays: boolean): ProvenanceItem[] {
-  const out: ProvenanceItem[] = [{ badge: 'lecture', source: LECTURE_STEPS_SOURCE }, { badge: 'book-table', source: setup.source }, ...readingStepProvenance];
+  const out: ProvenanceItem[] = [{ badge: 'lecture', source: LECTURE_STEPS_SOURCE }, { badge: setup.provenance, source: setup.source }, ...readingStepProvenance];
   out.push({ badge: 'lecture', source: jominyQuenchTime.lecture.source });
   if (steps.readings.length) out.push(...coolingRateScaleProvenance, ...(steps.readings[0]?.rate.provenance ?? []));
   if (steps.h50) out.push(...steps.h50.provenance);
@@ -170,10 +170,10 @@ export function ReportView({ experiment: e, steps, showBookCurves = false, showB
           <p className="text-xs text-muted">{t.report.procedureLead}</p>
           <ol className="mt-1 list-inside list-decimal space-y-1">
             <li>
-              {setup.textAr} <ProvenanceList items={[{ badge: 'book-table', source: setup.source }]} />
+              {setup.textAr} <ProvenanceList items={[{ badge: setup.provenance, source: setup.source }]} />
             </li>
             <li>
-              {procedure.textAr} <ProvenanceList items={[{ badge: 'book-table', source: procedure.source }]} />
+              {procedure.textAr} <ProvenanceList items={[{ badge: procedure.provenance, source: procedure.source }]} />
             </li>
           </ol>
           <div className="mt-2 rounded-lg border border-sand/60 bg-sand/10 p-2.5 text-[13px]">
@@ -182,7 +182,7 @@ export function ReportView({ experiment: e, steps, showBookCurves = false, showB
             <ProvenanceList
               items={[
                 { badge: 'lecture', source: jominyQuenchTime.lecture.source },
-                { badge: 'book-table', source: jominyQuenchTime.book.source },
+                { badge: jominyQuenchTime.book.provenance, source: jominyQuenchTime.book.source },
               ]}
             />
           </div>
@@ -282,7 +282,7 @@ export function ReportView({ experiment: e, steps, showBookCurves = false, showB
               {t.report.limitH50}
               <ul className="ms-5 mt-1 space-y-0.5 text-[13px]">
                 <li>
-                  {rc54.textAr} <ProvenanceList items={[{ badge: 'book-table', source: rc54.source }]} />
+                  {rc54.textAr} <ProvenanceList items={[{ badge: rc54.provenance, source: rc54.source }]} />
                 </li>
                 <li>
                   {halfMartensiteHardness.descriptionAr} <ProvenanceList items={[{ badge: 'lecture', source: halfMartensiteHardness.source }]} />

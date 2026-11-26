@@ -3,7 +3,7 @@ import type { Provenance } from '../data/types';
 import { provenanceAr, t } from '../i18n/ar';
 import { Placeholder } from './Placeholder';
 
-const ORDER: Provenance[] = ['book-table', 'book-figure', 'lecture', 'computed', 'input', 'illustrative'];
+const ORDER: Provenance[] = ['book-table', 'book-text', 'book-figure', 'lecture', 'computed', 'input', 'illustrative'];
 
 export function Sources() {
   return (

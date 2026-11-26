@@ -229,7 +229,7 @@ const crossCheck = (chart: number | null, model: number | null): CrossCheck => (
 
 function byDefinition(value: number): Pick<GrossmannResult, 'provenance' | 'warnings'> {
   return {
-    provenance: [{ badge: 'book-table', source: idealFact.source, noteAr: ar('تعريف: DI = Dc عند H = ∞') }],
+    provenance: [{ badge: idealFact.provenance, source: idealFact.source, noteAr: ar('تعريف: DI = Dc عند H = ∞') }],
     warnings: [
       infoIsolated('BY_DEFINITION', idealFact.textAr, { source: idealFact.source }),
       info('BY_DEFINITION', `عند H = ∞ تُستعمل المساواة DI = Dc = ${fmt(value, 3)} in من التعريف لا الخط المرسوم الذي يبتعد عنها تحت 1.5 in`, {

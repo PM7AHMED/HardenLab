@@ -1,5 +1,5 @@
 // Short facts from Chapter 6 of the course book, paraphrased in Arabic (never quoted) with printed pages.
-// Numbers stated in the book's text carry the 'book-table' badge (a printed value).
+// Facts and worked examples paraphrased from the book's text carry the 'book-text' badge ('book-table' is only for table cells).
 import { ar } from '../../lib/arabicText';
 import { bookRef, type SourceRef } from '../types';
 
@@ -13,7 +13,7 @@ export interface FactValue {
 export interface BookFact {
   id: string;
   source: SourceRef;
-  provenance: 'book-table';
+  provenance: 'book-text';
   textAr: string;
   /** printed numbers the fact states; empty when the book gives the fact only in words */
   values: readonly FactValue[];
@@ -24,7 +24,7 @@ export interface BookFact {
 const fact = (id: string, page: number, section: string, textAr: string, values: FactValue[] = [], qualitativeOnly = false): BookFact => ({
   id,
   source: bookRef('text', section, page),
-  provenance: 'book-table',
+  provenance: 'book-text',
   textAr: ar(textAr),
   values,
   ...(qualitativeOnly ? { qualitativeOnly } : {}),
@@ -75,7 +75,7 @@ export const bookFacts: readonly BookFact[] = [
       { value: 24, unit: '°C', what: 'water temperature (about)' },
     ]),
   fact('jominy-procedure', 114, 'Section 6.3.2',
-    'يستمر الإخماد من الطرف نحو 20 دقيقة حتى يقترب القضيب من حرارة الغرفة؛ بعدها يُجلخ سطحان مستويان متقابلان بعمق 0.02 in، ثم تُقاس الصلادة كل 1/16 in على طول القضيب مع تقليص الخطوة إلى 1/32 in قرب الطرف المسقى لأن الصلادة تتغير هناك بسرعة',
+    'يستمر الإخماد من الطرف نحو 20 دقيقة حتى يقترب القضيب من حرارة الغرفة؛ بعدها يُجلخ سطحان مستويان متقابلان بعمق 0.02 in، ثم تُقاس الصلادة كل 1/16 in على طول القضيب مع تقليص الخطوة إلى 1/32 in قرب الطرف المُخمَد لأن الصلادة تتغير هناك بسرعة',
     [
       { value: 20, unit: 'min', what: 'end-quench duration (about)' },
       { value: 0.02, unit: 'in', what: 'depth of the two ground flats' },
@@ -86,7 +86,7 @@ export const bookFacts: readonly BookFact[] = [
     'صلادة البنية التي نصفها مارتنسايت في فولاذ كربونه 0.8% تبلغ Rc 54 حسب الكتاب',
     [{ value: 54, unit: 'HRC', what: '50% martensite hardness at 0.8% C' }, { value: 0.8, unit: 'wt%', what: 'carbon' }]),
   fact('jominy-distance-J50', 114, 'Section 6.3.2',
-    'تُقاس مسافة جوميني من الطرف المسقى بوحدات 1/16 in؛ فإذا بلغت الصلادة Rc 50 على بعد 5/16 in كُتب ذلك J50 = 5 اختصارًا',
+    'تُقاس مسافة جوميني من الطرف المُخمَد بوحدات 1/16 in؛ فإذا بلغت الصلادة Rc 50 على بعد 5/16 in كُتب ذلك J50 = 5 اختصارًا',
     [{ value: 5, unit: '1/16 in', what: 'J50 example' }]),
   fact('example-fig6_8', 114, 'Section 6.3.2',
     'مثال الكتاب: إذا تكوّن نصف المارتنسايت في فولاذ كربونه 0.8% على بعد 5/32 in من الطرف في إخماد مثالي فإن القطر الحرج المثالي نحو 1.4 in بالقراءة من الشكل 6.8',
@@ -136,7 +136,7 @@ export interface PrintedFactor {
 export const exampleP118 = {
   id: 'example-p118',
   source: bookRef('text', 'Section 6.3.3', 118),
-  provenance: 'book-table' as const,
+  provenance: 'book-text' as const,
   descriptionAr: ar('مثال الكتاب لحساب القطر الحرج المثالي من التركيب الكيميائي بقراءة الشكلين 6.11 مع 6.12'),
   grainSize: 8,
   composition: { C: 0.5, Mn: 0.6, Cr: 1.0, Ni: 2.0 },
@@ -153,7 +153,7 @@ export const exampleP118 = {
 export const exampleAisi8640 = {
   id: 'example-aisi-8640',
   source: bookRef('text', 'Section 6.4.3', 121),
-  provenance: 'book-table' as const,
+  provenance: 'book-text' as const,
   descriptionAr: ar('مثال الكتاب للفولاذ AISI 8640: حساب القطر الحرج المثالي عند الحدود العليا ثم الدنيا للتركيب لبيان اتساع مدى قابلية التصليد لرتبة واحدة'),
   grainSize: 8,
   limits: {

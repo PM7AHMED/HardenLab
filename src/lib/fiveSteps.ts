@@ -154,4 +154,4 @@ export const positionProvenance: ProvenanceItem[] = [{ badge: 'input', formula: 
 
 const procedure = bookFacts.find((f) => f.id === 'jominy-procedure')!;
 /** the reading interval (1/16 in, 1/32 in near the quenched end) is stated in the book, p.114 */
-export const readingStepProvenance: ProvenanceItem[] = [{ badge: 'book-table', source: procedure.source }];
+export const readingStepProvenance: ProvenanceItem[] = [{ badge: procedure.provenance, source: procedure.source }];

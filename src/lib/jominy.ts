@@ -22,7 +22,7 @@ const LECTURE_C_MIN = LECTURE_ROWS[0].carbon;
 const LECTURE_C_MAX = LECTURE_ROWS[LECTURE_ROWS.length - 1]!.carbon;
 
 const lectureProv: ProvenanceItem = { badge: 'lecture', source: halfMartensiteHardness.source };
-const bookProv: ProvenanceItem = { badge: 'book-table', source: rc54.source };
+const bookProv: ProvenanceItem = { badge: rc54.provenance, source: rc54.source };
 
 /* ------------------------------------------------------------------ */
 /* hardness of 50% martensite                                         */

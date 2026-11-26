@@ -48,7 +48,7 @@ export function curveOfBook(id: string): BarCurve | null {
     label: c.steel,
     jominy: jominyCurveFromInches(c.points, c.carbonWt),
     missing: null,
-    provenance: [figureProvenance(c.figure), { badge: 'book-table', source: c.carbonSource }],
+    provenance: [figureProvenance(c.figure), { badge: 'book-text', source: c.carbonSource }],
   };
 }
 

@@ -66,7 +66,7 @@ export function Fig66Chart({ H, curve, curvesUsed, point, showExample }: Fig66Ch
       key: 'ideal',
       swatch: <line x1="2" y1="6" x2="34" y2="6" stroke="var(--indigo)" strokeWidth="1.6" strokeDasharray="2 3" />,
       label: t.grossmann.idealLine,
-      prov: [{ badge: 'book-table', source: idealFact.source }],
+      prov: [{ badge: idealFact.provenance, source: idealFact.source }],
     },
   ];
   if (curve.interpolated && curvesUsed.length === 2)
@@ -81,7 +81,7 @@ export function Fig66Chart({ H, curve, curvesUsed, point, showExample }: Fig66Ch
       key: 'example',
       swatch: <line x1="2" y1="6" x2="34" y2="6" stroke="var(--warn)" strokeWidth="1.6" strokeDasharray="4 3" />,
       label: t.grossmann.construction,
-      prov: [figProv, { badge: 'book-table', source: examplesFact.source }],
+      prov: [figProv, { badge: examplesFact.provenance, source: examplesFact.source }],
     });
 
   return (

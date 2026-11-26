@@ -217,7 +217,7 @@ export function factor(element: AlloyElement, wt: number): FactorResult {
 
   if (element === 'S' || element === 'P') {
     const f = fact('S-P-factors-unity');
-    return { value: 1, unit, provenance: [{ badge: 'book-table', source: f.source }], warnings: [infoIsolated('BY_DEFINITION', f.textAr, { source: f.source })], ...base, method: 'unity' };
+    return { value: 1, unit, provenance: [{ badge: f.provenance, source: f.source }], warnings: [infoIsolated('BY_DEFINITION', f.textAr, { source: f.source })], ...base, method: 'unity' };
   }
   if (element === 'B' || element === 'Co' || element === 'V') {
     const f = fact(FACT_FOR_UNFACTORED[element]);

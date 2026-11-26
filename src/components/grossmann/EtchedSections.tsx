@@ -7,7 +7,9 @@
  */
 import { bookFacts } from '../../data/book/bookFacts';
 import { t } from '../../i18n/ar';
-import { formatInchMm } from '../../i18n/format';
+import { useId } from 'react';
+import { digits } from '../../i18n/format';
+import { inchesToMm } from '../../lib/units';
 import { hardnessColor, HALF_MARTENSITE_COLOR } from '../../theme/ramp';
 import { ProvenanceList } from '../ProvenanceBadge';
 
@@ -17,55 +19,63 @@ const PX_PER_IN = 66;
 /** illustrative core radius as a fraction of R, per bar (0: hardened throughout) */
 const CORE: Record<number, number> = { 0.5: 0, 0.75: 0, 1: 0, 1.5: 0.42 };
 
-export function EtchedSections() {
-  const gap = 22;
+/** Layout of the schematic: discs in the book's order (1/2, 3/4, 1, 1 1/2 in), laid out in the reading
+ * direction of the page (right to left), each label centred under its own disc. */
+export function etchedLayout() {
+  const gap = 30;
   const widths = DIAMETERS.map((d) => d * PX_PER_IN);
   const W = widths.reduce((a, b) => a + b, 0) + gap * (DIAMETERS.length + 1);
-  const Hh = 1.5 * PX_PER_IN + 20;
-  let x = gap;
+  const discH = Math.max(...widths);
+  const cy = discH / 2 + 4;
+  let right = W - gap;
+  const discs = DIAMETERS.map((d, i) => {
+    const r = widths[i]! / 2;
+    const cx = right - r;
+    right -= widths[i]! + gap;
+    return { d, r, cx, cy, core: CORE[d] ?? 0, halfAtCentre: d === 1 };
+  });
+  return { W, H: discH + 40, labelY: discH + 20, discs };
+}
+
+export function EtchedSections() {
+  const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
+  const { W, H, labelY, discs } = etchedLayout();
   const hard = hardnessColor(62);
   const soft = hardnessColor(30);
   return (
     <figure className="m-0">
-      <svg viewBox={`0 0 ${W} ${Hh}`} direction="ltr" className="block w-full max-w-md" role="img" aria-label={t.grossmann.schematic}>
+      <svg viewBox={`0 0 ${W} ${H}`} direction="ltr" className="block w-full max-w-md" role="img" aria-label={t.grossmann.schematic}>
         <defs>
-          <radialGradient id="etched-core" cx="0.5" cy="0.5" r="0.5">
+          <radialGradient id={`${uid}-core`} cx="0.5" cy="0.5" r="0.5">
             <stop offset="0" stopColor={soft} />
             <stop offset="0.7" stopColor={soft} />
             <stop offset="1" stopColor={hard} />
           </radialGradient>
         </defs>
-        {DIAMETERS.map((d, i) => {
-          const r = widths[i]! / 2;
-          const cx = x + r;
-          x += widths[i]! + gap;
-          const cy = Hh / 2;
-          const core = CORE[d] ?? 0;
-          return (
-            <g key={d} data-diameter-in={d}>
-              <circle cx={cx} cy={cy} r={r} fill={hard} stroke="var(--ink)" strokeOpacity="0.4" />
-              {core > 0 && (
-                <>
-                  <circle cx={cx} cy={cy} r={core * r * 1.25} fill="url(#etched-core)" />
-                  <circle cx={cx} cy={cy} r={core * r} fill="none" stroke={HALF_MARTENSITE_COLOR} strokeWidth="1.6" strokeDasharray="4 3" />
-                </>
-              )}
-              {d === 1 && <circle cx={cx} cy={cy} r={2.6} fill="var(--surface)" stroke={HALF_MARTENSITE_COLOR} strokeWidth="1.4" />}
-            </g>
-          );
-        })}
+        {discs.map(({ d, r, cx, cy, core, halfAtCentre }) => (
+          <g key={d} data-diameter-in={d}>
+            <circle data-disc cx={cx} cy={cy} r={r} fill={hard} stroke="var(--ink)" strokeOpacity="0.4" />
+            {core > 0 && (
+              <>
+                <circle cx={cx} cy={cy} r={core * r * 1.25} fill={`url(#${uid}-core)`} />
+                <circle cx={cx} cy={cy} r={core * r} fill="none" stroke={HALF_MARTENSITE_COLOR} strokeWidth="1.6" strokeDasharray="4 3" />
+              </>
+            )}
+            {halfAtCentre && <circle data-half-at-centre cx={cx} cy={cy} r={2.6} fill="var(--surface)" stroke={HALF_MARTENSITE_COLOR} strokeWidth="1.4" />}
+            <text data-label x={cx} y={labelY} textAnchor="middle" fontSize="11" fill="var(--ink)" className="num">
+              {`${digits(d, { digits: 2 })} in`}
+            </text>
+            <text x={cx} y={labelY + 13} textAnchor="middle" fontSize="9.5" fill="var(--muted)" className="num">
+              {`${digits(inchesToMm(d), { digits: 1 })} mm`}
+            </text>
+          </g>
+        ))}
       </svg>
       <figcaption className="mt-2 space-y-1.5 text-xs leading-5 text-muted">
-        <ul className="flex flex-wrap gap-x-3 gap-y-1" dir="rtl">
-          {DIAMETERS.map((d) => (
-            <li key={d} className="num text-ink">
-              {formatInchMm(d, 2, 1)}
-            </li>
-          ))}
-          <li>
-            <ProvenanceList items={[{ badge: experiment.provenance, source: experiment.source }]} />
-          </li>
-        </ul>
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span>{t.grossmann.diametersFromBook}</span>
+          <ProvenanceList items={[{ badge: experiment.provenance, source: experiment.source }]} />
+        </p>
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <span>{t.grossmann.schematicNote}</span>
           <ProvenanceList items={[{ badge: 'illustrative' }]} />

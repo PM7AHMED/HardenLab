@@ -51,7 +51,7 @@ describe('Figure 6.6 lookups', () => {
       expect(diFromDc(d, Infinity).value).toBe(d);
     }
     const r = dcFromDI(1.0, Infinity);
-    expect(r.provenance[0]!.badge).toBe('book-table');
+    expect(r.provenance[0]!.badge).toBe('book-text');
     expect(r.provenance[0]!.source!.printedPage).toBe(113);
     expect(r.warnings.map((w) => w.auditId)).toContain('fig66-hinf-line');
   });

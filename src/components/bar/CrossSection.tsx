@@ -20,6 +20,23 @@ const EASE = '450ms cubic-bezier(0.3, 0.7, 0.3, 1)';
 /** SVG geometry properties (r, transform) set as CSS so they can transition */
 const geo = (s: Record<string, string | number>): CSSProperties => s as CSSProperties;
 
+/**
+ * A label on a small surface-coloured background, so it stays readable where it crosses the coloured disc
+ * or the dashed ring. Centred on x = 0; `y` is the text baseline. Width from the mono font (about 0.62 em per character).
+ */
+function LabelChip({ text, y, fontSize, fill, weight = 400 }: { text: string; y: number; fontSize: number; fill: string; weight?: number }) {
+  const w = text.length * fontSize * 0.62 + 8;
+  const h = fontSize + 5;
+  return (
+    <g data-label-chip>
+      <rect x={-w / 2} y={y - fontSize * 0.82 - 2.5} width={w} height={h} rx="3" fill="var(--surface)" fillOpacity="0.9" stroke="var(--hairline)" strokeWidth="0.8" />
+      <text y={y} textAnchor="middle" fontSize={fontSize} className="num" fill={fill} fontWeight={weight}>
+        {text}
+      </text>
+    </g>
+  );
+}
+
 export function CrossSection({ profile, scale = 1, label }: { profile: BarProfile; scale?: number; label: string }) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
   const R = R_MAX * Math.max(0.18, Math.min(1, scale));
@@ -94,18 +111,7 @@ export function CrossSection({ profile, scale = 1, label }: { profile: BarProfil
       />
       {ring.rMm != null && (
         <g style={geo({ transform: `translate(${C}px, ${C - ringR - 7}px)`, transition: `transform ${EASE}` })}>
-          <text
-            textAnchor="middle"
-            fontSize="11"
-            className="num"
-            fill={HALF_MARTENSITE_COLOR}
-            stroke="var(--surface)"
-            strokeWidth="3"
-            paintOrder="stroke"
-            fontWeight="600"
-          >
-            {`r50 = ${digits(ring.rMm, { digits: 1 })} mm`}
-          </text>
+          <LabelChip text={`r50 = ${digits(ring.rMm, { digits: 1 })} mm`} y={0} fontSize={11} fill={HALF_MARTENSITE_COLOR} weight={600} />
         </g>
       )}
 
@@ -116,18 +122,7 @@ export function CrossSection({ profile, scale = 1, label }: { profile: BarProfil
           <g key={p.position} data-position={p.position} style={geo({ transform: `translate(${C + p.rFraction * R}px, ${C}px)`, transition: `transform ${EASE}` })}>
             <circle r="4.2" fill={p.hardness != null ? hardnessColor(p.hardness) : 'var(--paper)'} stroke="var(--surface)" strokeWidth="1.6" />
             <circle r="4.2" fill="none" stroke="var(--ink)" strokeOpacity="0.5" strokeWidth="0.8" />
-            <text
-              y={above ? -9 : 17}
-              textAnchor="middle"
-              fontSize="10.5"
-              className="num"
-              fill="var(--ink)"
-              stroke="var(--surface)"
-              strokeWidth="3"
-              paintOrder="stroke"
-            >
-              {p.hardness != null ? digits(p.hardness, { digits: 1 }) : '—'}
-            </text>
+            <LabelChip text={p.hardness != null ? digits(p.hardness, { digits: 1 }) : '—'} y={above ? -10 : 19} fontSize={10.5} fill="var(--ink)" />
           </g>
         );
       })}

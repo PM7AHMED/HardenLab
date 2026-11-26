@@ -44,7 +44,8 @@ Vite + React + TypeScript + Tailwind CSS v4 + Zustand + Vitest. The app is a PWA
 ## Provenance (every displayed value carries one badge)
 | badge | meaning |
 |---|---|
-| `book-table` | a value printed in the book (a table cell or a number stated in the text) |
+| `book-table` | a value printed in a table of the book (a table cell) |
+| `book-text` | a fact, number or worked example from the book's text (or a figure caption), paraphrased; Arabic label 'نص الكتاب' |
 | `book-figure` | digitized from a book figure; always shown with that figure's reading uncertainty |
 | `lecture` | from lecture 04 (secondary) |
 | `computed` | computed in `src/lib`; show the formula used |

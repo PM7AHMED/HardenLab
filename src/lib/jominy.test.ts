@@ -16,8 +16,8 @@ describe('hardness of 50% martensite', () => {
   });
   it('shows its sources', () => {
     expect(hardness50M(0.4).provenance.map((p) => p.badge)).toEqual(['lecture']);
-    expect(hardness50M(0.8).provenance.map((p) => p.badge)).toEqual(['book-table']);
-    expect(hardness50M(0.7).provenance.map((p) => p.badge)).toEqual(['computed', 'lecture', 'book-table']);
+    expect(hardness50M(0.8).provenance.map((p) => p.badge)).toEqual(['book-text']);
+    expect(hardness50M(0.7).provenance.map((p) => p.badge)).toEqual(['computed', 'lecture', 'book-text']);
   });
 });
 
