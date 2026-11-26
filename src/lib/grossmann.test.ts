@@ -113,3 +113,35 @@ describe('the popover of a Fig 6.6 value names the curves it was read from', () 
     expect(strip(r.provenance[0]!.noteAr)).toBe(`مقروءة على المنحنى المرسوم H = ${H} في الشكل 6.6`);
   });
 });
+
+describe('calculator round trip DI -> Dc -> DI (Figure 6.6)', () => {
+  const Hs = [0.2, 0.35, 0.5, 0.7, 1, 1.5, 2, 5, Infinity];
+  const DIs = [0.8, 1.5, 2.2, 3, 4.2];
+  it.each(Hs.flatMap((H) => DIs.map((DI) => [H, DI])))('H = %s, DI = %s in: within 1%', (H, DI) => {
+    const dc = dcFromDI(DI, H);
+    if (dc.value == null) return; // outside the drawn curves: nothing to return to
+    const back = diFromDc(dc.value, H).value!;
+    expect(Math.abs(back - DI) / DI).toBeLessThanOrEqual(0.01);
+  });
+
+  it('between drawn curves the inverse names the bisection and both curves', () => {
+    const r = diFromDc(1, 0.35);
+    expect(r.curvesUsed).toEqual([0.2, 0.5]);
+    expect(r.provenance.filter((p) => p.badge === 'computed').map((p) => p.formula)).toHaveLength(2);
+    expect(dcFromDI(r.value!, 0.35).value!).toBeCloseTo(1, 9);
+  });
+
+  it('the curve for H = 0.35 lies between the drawn H = 0.2 and H = 0.5 curves', async () => {
+    const { grossmannCurve } = await import('./grossmann');
+    const c = grossmannCurve(0.35);
+    expect(c.interpolated).toBe(true);
+    expect(c.points.length).toBeGreaterThan(20);
+    const { lookupY } = await import('./interp');
+    const drawn = (H: number) => grossmannCurve(H).points.map((p) => [p.DI, p.Dc] as const);
+    for (const p of c.points) {
+      expect(p.Dc).toBeGreaterThan(lookupY(drawn(0.2), p.DI, 'increasing').value!);
+      expect(p.Dc).toBeLessThan(lookupY(drawn(0.5), p.DI, 'increasing').value!);
+    }
+    expect(grossmannCurve(1).interpolated).toBe(false);
+  });
+});

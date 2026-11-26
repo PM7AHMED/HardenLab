@@ -180,15 +180,26 @@ export function diFromDcModel(Dc: number, H: number): number | null {
 export function dcFromDIModel(DI: number, H: number): number | null {
   if (!(DI > 0) || !(H > 0)) return null;
   if (H === Infinity) return DI;
-  // DI_model(Dc) = Dc x ratio(H Dc) with ratio >= 1 and slowly varying: fixed-point iteration, then a bracket check
-  const f0 = foHalf(Infinity);
-  let dc = DI;
-  for (let i = 0; i < 60; i++) {
-    const next = DI / Math.sqrt(foHalf(H * dc) / f0);
-    if (Math.abs(next - dc) < 1e-12 * DI) return next;
-    dc = next;
+  // DI_model(Dc) = Dc x ratio(H Dc) is smooth and increasing with ratio >= 1, so Dc <= DI: secant steps
+  // (each evaluation costs one Fo_half), kept inside (0, DI]; bisection if the secant stalls
+  const g = (d: number) => diFromDcModel(d, H)! - DI;
+  let x0 = 0.6 * DI;
+  let x1 = 0.9 * DI;
+  let g0 = g(x0);
+  let g1 = g(x1);
+  for (let i = 0; i < 40; i++) {
+    if (g1 === 0) return x1;
+    if (g1 === g0) break;
+    let x2 = x1 - (g1 * (x1 - x0)) / (g1 - g0);
+    if (!(x2 > 0)) x2 = 0.5 * x1;
+    if (x2 > DI) x2 = DI;
+    x0 = x1;
+    g0 = g1;
+    x1 = x2;
+    g1 = g(x1);
+    if (Math.abs(x1 - x0) < 1e-13 * DI) return x1;
   }
-  return bisect((d) => diFromDcModel(d, H)! - DI, 1e-6 * DI, DI, 60);
+  return bisect(g, 1e-6 * DI, DI, 60);
 }
 
 /* ------------------------------------------------------------------ */
@@ -278,6 +289,68 @@ export function diFromDc(Dc: number, H: number): GrossmannResult {
   if (bad || !(Dc > 0))
     return { ...nullResult('in', [bad ?? warn('INVALID_INPUT', 'قيمة Dc غير صالحة')]), H, crossCheck: crossCheck(null, null), curvesUsed: [] };
   if (H === Infinity) return { value: Dc, unit: 'in', ...byDefinition(Dc), H, crossCheck: crossCheck(Dc, Dc), curvesUsed: [] };
-  const r = chartLookup(H, Dc, true) as GrossmannResult;
+  const drawn = finiteCurves.some((c) => Math.abs(c.param - H) < 1e-12);
+  const r = (drawn ? chartLookup(H, Dc, true) : chartInverseBetween(H, Dc)) as GrossmannResult;
   return { ...r, H, crossCheck: crossCheck(r.value, diFromDcModel(Dc, H)) };
+}
+
+/**
+ * DI for an H between two drawn curves: the exact inverse of dcFromDI, so DI -> Dc -> DI returns the
+ * same DI. dcFromDI interpolates in log10 H at a fixed DI; here DI is solved (bisection) so that this
+ * interpolated Dc equals the given Dc. The search stays where both neighbouring curves are drawn.
+ */
+function chartInverseBetween(H: number, Dc: number): GrossmannResult | Result {
+  const fwd = (DI: number) => chartLookup(H, DI, false) as GrossmannResult;
+  const probe = fwd(1);
+  const used = probe.curvesUsed;
+  const pair = finiteCurves.filter((c) => used.includes(c.param));
+  const a = Math.max(...pair.map((c) => Math.min(...c.points.map((p) => p[0]))));
+  const b = Math.min(...pair.map((c) => Math.max(...c.points.map((p) => p[0]))));
+  const fa = fwd(a).value;
+  const fb = fwd(b).value;
+  const base = chartLookup(H, Dc, true);
+  const prov: ProvenanceItem[] = [{ badge: 'computed', formula: FORMULAS.fig66Inverse() }, ...base.provenance];
+  const outside = (bound: { lower?: number; upper?: number }) => ({
+    value: null,
+    unit: 'in',
+    provenance: prov,
+    warnings: [warn('OUT_OF_BOOK_RANGE', `القيمة ${fmt(Dc, 3)} in خارج ما رُسم من منحنيات الشكل 6.6 عند H = ${fmt(H, 3)}`, { source: fig6_6.source })],
+    bound,
+    curvesUsed: used,
+  });
+  if (fa == null || fb == null) return outside({});
+  if (Dc < fa) return outside({ upper: a });
+  if (Dc > fb) return outside({ lower: b });
+  const DI = bisect((x) => fwd(x).value! - Dc, a, b, 70);
+  const out: Result & { curvesUsed: number[] } = { value: DI, unit: 'in', provenance: prov, warnings: [], curvesUsed: used };
+  return out;
+}
+
+/** reading uncertainty of Figure 6.6 along each axis (in) */
+export const FIG66_UNCERTAINTY = { DI: fig6_6.uncertainty.x, Dc: fig6_6.uncertainty.y } as const;
+
+export interface GrossmannCurvePoint {
+  DI: number;
+  Dc: number;
+}
+
+/**
+ * The Dc(DI) curve for one H, for drawing: the drawn points of Figure 6.6 when H is a drawn curve,
+ * the line DI = Dc for H = infinity (by definition), otherwise dcFromDI sampled along DI (interpolated in log10 H).
+ */
+export function grossmannCurve(H: number, samples = 60): { points: GrossmannCurvePoint[]; interpolated: boolean } {
+  if (H === Infinity) return { points: [{ DI: 0, Dc: 0 }, { DI: 6, Dc: 6 }], interpolated: false };
+  if (validH(H)) return { points: [], interpolated: false };
+  const drawn = finiteCurves.find((c) => Math.abs(c.param - H) < 1e-12);
+  if (drawn) return { points: drawn.points.map(([DI, Dc]) => ({ DI, Dc })), interpolated: false };
+  const xs = finiteCurves.flatMap((c) => c.points.map((p) => p[0]));
+  const lo = Math.min(...xs);
+  const hi = Math.max(...xs);
+  const points: GrossmannCurvePoint[] = [];
+  for (let i = 0; i <= samples; i++) {
+    const DI = lo + ((hi - lo) * i) / samples;
+    const v = chartLookup(H, DI, false).value;
+    if (v != null) points.push({ DI, Dc: v });
+  }
+  return { points, interpolated: true };
 }

@@ -10,6 +10,7 @@ import { fig6_10b } from '../data/book/fig6_10b';
 import type { DigitizedFigure } from '../data/types';
 import { lookupX, lookupY, monotoneEnvelope, type Point } from './interp';
 import { hardness50M } from './jominy';
+import { inchesToSixteenths } from './units';
 import { ar } from './arabicText';
 import { FORMULAS } from './formulas';
 import { fmt, info, mergeWarnings, nullResult, warn, type EngineWarning, type ProvenanceItem, type Result } from './result';
@@ -270,4 +271,59 @@ export function barHardness(jominy: JominyCurve, diameterIn: number, medium: Med
     provenance,
     warnings,
   };
+}
+
+/** A Jominy curve from positions in inches (app state) to the 1/16 in positions Fig 6.10 uses. */
+export function jominyCurveFromInches(pointsIn: readonly (readonly [number, number])[], carbon: number): JominyCurve {
+  return { carbon, points: pointsIn.map(([x, hrc]) => [inchesToSixteenths(x), hrc] as const).sort((a, b) => a[0] - b[0]) };
+}
+
+const centreAt = (jominy: JominyCurve, D: number, medium: Medium): { hrc: number | null; h50: number | null } => {
+  const v = barHardness(jominy, D, medium).value;
+  return { hrc: v?.points.find((p) => p.position === 'centre')?.hardness ?? null, h50: v?.hardness50M.value ?? null };
+};
+
+/**
+ * Largest diameter (in) whose centre still reaches the 50% martensite hardness, for one medium:
+ * where the verdict 'through-hardened' turns into 'not through-hardened' as the diameter grows.
+ * Found by scanning the figure's diameter range, then bisection. Null (with a bound) when the verdict does
+ * not change inside the range the figure and the Jominy data cover.
+ */
+export function throughHardenedLimit(jominy: JominyCurve, medium: Medium): Result {
+  const fig = FIG[medium];
+  const provenance: ProvenanceItem[] = [
+    { badge: 'book-figure', source: fig.source, uncertainty: { x: fig.uncertainty.x, y: fig.uncertainty.y, xUnit: fig.x.unit, yUnit: fig.y.unit } },
+    { badge: 'computed', formula: FORMULAS.throughHardenedLimit() },
+  ];
+  const [dMin, dMax] = barDiameterRange(medium);
+  const N = 160;
+  let prev: { D: number; through: boolean } | null = null;
+  let firstDefined: { D: number; through: boolean } | null = null;
+  for (let i = 0; i <= N; i++) {
+    const D = dMin + ((dMax - dMin) * i) / N;
+    const { hrc, h50 } = centreAt(jominy, D, medium);
+    if (hrc == null || h50 == null) {
+      if (prev) break; // the centre left the Jominy data: stop at the last covered diameter
+      continue;
+    }
+    const through = hrc >= h50;
+    firstDefined ??= { D, through };
+    if (prev && prev.through && !through) {
+      let lo = prev.D;
+      let hi = D;
+      for (let k = 0; k < 60; k++) {
+        const m = 0.5 * (lo + hi);
+        const c = centreAt(jominy, m, medium);
+        if (c.hrc != null && c.h50 != null && c.hrc >= c.h50) lo = m;
+        else hi = m;
+      }
+      return { value: 0.5 * (lo + hi), unit: 'in', provenance, warnings: [] };
+    }
+    prev = { D, through };
+  }
+  if (!firstDefined || !prev)
+    return nullResult('in', [warn('NOT_DETERMINED', 'لا يغطي الشكل 6.10 مع قراءات جوميني مركز أي قضيب ضمن المدى المرسوم')], provenance);
+  if (!firstDefined.through)
+    return nullResult('in', [warn('NOT_DETERMINED', `مركز أصغر قضيب يغطيه الحساب، وقطره ${fmt(firstDefined.D, 2)} in، لا يبلغ صلادة نصف المارتنسايت`)], provenance, { upper: firstDefined.D });
+  return nullResult('in', [info('NOT_DETERMINED', `المركز يبلغ صلادة نصف المارتنسايت حتى أكبر قطر يغطيه الحساب، وهو ${fmt(prev.D, 2)} in`)], provenance, { lower: prev.D });
 }

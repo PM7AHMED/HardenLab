@@ -88,6 +88,18 @@ export const FORMULA_AR: { readonly [K in FormulaId]: Wording } = {
     re: /^interpolation in log10 H between the Figure 6\.6 curves H = (.+)$/,
     ar: (m) => ar(`استكمال في لوغاريتم شدة التبريد بين ${list(m[1]!.replace(/ and H = /g, ' and '), 'منحنى H =')} في الشكل 6.6`),
   },
+  fig66Inverse: {
+    re: /^DI solved \(bisection\) so that Dc\(DI, H\) interpolated in log10 H equals the given Dc$/,
+    ar: () => ar('يُحل DI عدديًا بالتنصيف حتى تساوي قيمة Dc المستكملة في لوغاريتم H القيمة المعطاة، فيعود الحساب العكسي إلى القيمة نفسها'),
+  },
+  barVerdict: {
+    re: /^through-hardened when HRC\(centre\) >= HRC\(50% M\); hardened depth = R - r50, r50 where the profile falls to HRC\(50% M\)$/,
+    ar: () => 'يُعدّ القضيب مقسّى حتى المركز إذا بلغت صلادة المركز صلادة نصف المارتنسايت؛ وعمق التقسية هو نصف القطر مطروحًا منه نصف قطر الحلقة التي تهبط عندها الصلادة إلى ذلك المستوى',
+  },
+  throughHardenedLimit: {
+    re: /^D\* = diameter where HRC\(centre, D\) = HRC\(50% M\); centre from Fig 6\.10, bisection in D$/,
+    ar: () => ar('القطر الحدّي هو القطر الذي تساوي عنده صلادة المركز صلادة نصف المارتنسايت، ويُقرأ موضع المركز من الشكل 6.10 ثم يُحل القطر بالتنصيف'),
+  },
   barEquivalent: {
     re: /^hardness = Jominy curve at the equivalent position \(linear between readings\)$/,
     ar: () => 'تُقرأ الصلادة من منحنى جوميني عند الموضع المكافئ، باستكمال خطي بين قراءتين متجاورتين',

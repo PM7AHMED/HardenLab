@@ -15,7 +15,7 @@ export interface LabState {
   halfStep: boolean;
   showBookCurves: boolean;
   showBand: boolean;
-  /** experiment whose Jominy curve the bar page opens with */
+  /** Jominy curve the bar page works on: a student experiment id or a read-only book curve id (a UI choice, not data) */
   barExperimentId: string | null;
   setActive: (id: string | null) => void;
   setPositionUnit: (u: PositionInputUnit) => void;

@@ -42,10 +42,16 @@ export const FORMULAS = {
     'DI = Dc x sqrt(Fo_half(H x Dc) / Fo_half(inf)); infinite cylinder, Bi = H x D with H in 1/in (h/2k); centre series with lambda J1(lambda) = Bi J0(lambda), 40 terms; Fo_half: centre at half of (T0 - Tq)',
   /** grossmann.ts: Dc or DI between two H curves of Fig 6.6 */
   fig66LogH: (curves: readonly number[]) => `interpolation in log10 H between the Figure 6.6 curves H = ${curves.join(' and H = ')}`,
+  /** grossmann.ts: DI for an H between two drawn curves, solved as the inverse of the interpolated Dc(DI) */
+  fig66Inverse: () => 'DI solved (bisection) so that Dc(DI, H) interpolated in log10 H equals the given Dc',
   /** bar.ts: hardness at a radius from the Jominy curve */
   barEquivalent: () => 'hardness = Jominy curve at the equivalent position (linear between readings)',
   /** bar.ts: hardness profile between the chart radii */
   barProfile: () => 'profile between the four chart radii: monotone cubic (Fritsch-Carlson) in r, zero slope at the axis',
+  /** barSection.ts: through-hardening verdict and hardened depth */
+  barVerdict: () => 'through-hardened when HRC(centre) >= HRC(50% M); hardened depth = R - r50, r50 where the profile falls to HRC(50% M)',
+  /** bar.ts: largest diameter whose centre still reaches the 50% martensite hardness */
+  throughHardenedLimit: () => 'D* = diameter where HRC(centre, D) = HRC(50% M); centre from Fig 6.10, bisection in D',
   /** select.ts: steel selection rule */
   selectSteels: () => 'Dc = Fig 6.6(DI_avg, H); keep Dc >= required diameter; sort by relative cost',
   /** band.ts: a reading against the 4145H hardenability band of Fig 6.9(b) */
