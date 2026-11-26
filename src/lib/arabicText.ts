@@ -19,6 +19,9 @@ const COMPARISON = /[<>≤≥=]/;
 const LTR_RUN =
   /[A-Za-z0-9∞](?:[A-Za-z0-9∞.%°/×_'″′]|[ ]?(?:<=|>=|[=×+\-–<>≤≥≈±/])[ ]?(?=[A-Za-z0-9∞(])|[ ](?=[A-Za-z0-9∞(]|°[A-Za-z])|\((?=[A-Za-z0-9∞])|\)(?=[ A-Za-z0-9∞،؛]|$))*/g;
 
+/** The text without its LTR isolate marks (for a title attribute or a width estimate). */
+export const stripIsolates = (text: string): string => text.split(LRI).join('').split(PDI).join('');
+
 /** Wrap every Latin/number run of a plain string in LTR isolates. */
 export function ar(text: string): string {
   if (text.includes(LRI)) throw new Error('ar(): text is already isolated');

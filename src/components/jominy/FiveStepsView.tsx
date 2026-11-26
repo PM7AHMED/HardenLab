@@ -62,35 +62,45 @@ function Value({ children, prov }: { children: ReactNode; prov: readonly Provena
 
 const Pending = ({ text }: { text: string }) => <p className="text-sm text-muted">{text}</p>;
 
-/** A length result in inches: the value, or its bound in words. */
+/**
+ * A length in inches with its mm value: two units that never break inside, but may break between them
+ * ("1.41 in" | "(35.8 mm)").
+ */
+function InchMm({ inch }: { inch: number }) {
+  return (
+    <span className="inline-flex flex-wrap items-baseline gap-x-1.5">
+      <Expr>{isolate(`${digits(inch, { digits: 2 })} in`)}</Expr>
+      <Expr className="text-[0.9em] font-normal text-muted">{isolate(`(${digits(inchesToMm(inch), { digits: 1 })} mm)`)}</Expr>
+    </span>
+  );
+}
+
+/** A length result in inches: the value (and, on its own line, the range the J50 precision gives), or its bound in words. */
 function Inches({ r }: { r: Result }) {
   if (r.value != null)
     return (
-      <span className="inline-flex flex-wrap items-baseline gap-x-2">
-        <span className="num">{formatInchMm(r.value, 2, 1)}</span>
+      <span className="inline-flex min-w-0 flex-col">
+        <InchMm inch={r.value} />
         {r.range && (
           // the J50 precision carried through the charts: low - high, in inch and mm
-          <span data-range className="text-sm font-normal text-muted">
-            {t.jominy.steps.range}{' '}
-            <Expr>
-              {isolate(
-                `${digits(r.range[0], { digits: 2 })}–${digits(r.range[1], { digits: 2 })} in (${digits(inchesToMm(r.range[0]), { digits: 1 })}–${digits(inchesToMm(r.range[1]), { digits: 1 })} mm)`,
-              )}
-            </Expr>
+          <span data-range className="flex flex-wrap items-baseline gap-x-1.5 text-sm font-normal text-muted">
+            <span>{t.jominy.steps.range}</span>
+            <Expr>{isolate(`${digits(r.range[0], { digits: 2 })}–${digits(r.range[1], { digits: 2 })} in`)}</Expr>
+            <Expr>{isolate(`(${digits(inchesToMm(r.range[0]), { digits: 1 })}–${digits(inchesToMm(r.range[1]), { digits: 1 })} mm)`)}</Expr>
           </span>
         )}
       </span>
     );
   if (r.bound?.lower !== undefined)
     return (
-      <span>
-        {t.jominy.steps.larger} <span className="num">{formatInchMm(r.bound.lower, 2, 1)}</span>
+      <span className="inline-flex flex-wrap items-baseline gap-x-1.5">
+        {t.jominy.steps.larger} <InchMm inch={r.bound.lower} />
       </span>
     );
   if (r.bound?.upper !== undefined)
     return (
-      <span>
-        {t.jominy.steps.smaller} <span className="num">{formatInchMm(r.bound.upper, 2, 1)}</span>
+      <span className="inline-flex flex-wrap items-baseline gap-x-1.5">
+        {t.jominy.steps.smaller} <InchMm inch={r.bound.upper} />
       </span>
     );
   return <span className="text-muted">{t.jominy.steps.noValue}</span>;
@@ -263,18 +273,18 @@ export function FiveStepsView({ steps, onChooseH, onOpenBar, illustrative = fals
           {ready && comparison.length > 0 && (
             <div className="mt-3 border-t border-hairline pt-2.5">
               <div className="text-xs text-muted">{s.comparison}</div>
-              <ul className="mt-1 grid gap-1.5 sm:grid-cols-2">
+              {/* one box per row at full card width: value, range on its own line, badges on one line under them */}
+              <ul className="mt-1 grid gap-1.5">
                 {comparison.map((m) => (
-                  <li key={m.H} className="rounded-lg bg-paper px-2.5 py-1.5 text-sm">
+                  <li key={m.H} data-comparison-box className="rounded-lg bg-paper px-2.5 py-1.5 text-sm">
                     <div className="text-xs text-muted">
                       <Expr>{isolate(`H = ${formatPlain(m.H, 2)}`)}</Expr> {m.mediumAr}
                     </div>
-                    <div className="flex flex-wrap items-center gap-x-2">
-                      <span className="font-semibold">
-                        <span className="num">{isolate('Dc')}</span> <Inches r={m.dc} />
-                      </span>
-                      <ProvenanceList items={m.dc.provenance} />
+                    <div className="flex items-start gap-x-2 font-semibold">
+                      <span className="num shrink-0">{isolate('Dc')}</span>
+                      <Inches r={m.dc} />
                     </div>
+                    <ProvenanceList items={m.dc.provenance} nowrap className="mt-1" />
                   </li>
                 ))}
               </ul>

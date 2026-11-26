@@ -31,6 +31,7 @@
   --water: #0b8fc7;
   --warn: #9a5b00;
   --shadow: 0 1px 2px rgb(20 32 51 / 0.06), 0 4px 16px rgb(20 32 51 / 0.06);
+  --scroll-thumb: rgb(20 32 51 / 0.28);
 }
 
 /* dark theme: chosen in the rail (or 'system' + a dark system setting, resolved in themeStore.ts).
@@ -51,6 +52,7 @@
     --indigo: #8f8ae0; /* the indigo line stays readable on a dark surface */
     --warn: #e0a64a;
     --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 16px rgb(0 0 0 / 0.25);
+    --scroll-thumb: rgb(230 235 242 / 0.3);
   }
 }
 
@@ -107,6 +109,37 @@ body {
 :focus-visible {
   outline: 2px solid var(--action);
   outline-offset: 2px;
+}
+
+/* ---------------- inner scroll areas: one thin themed scrollbar ----------------
+   Every scroll area inside the page (not the page itself): 6 px, rounded, no visible track; the thumb shows
+   on hover or while the area scrolls ([data-scrolling] is set by src/app/scrollState.ts). */
+:where(body *)::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+:where(body *)::-webkit-scrollbar-track,
+:where(body *)::-webkit-scrollbar-corner {
+  background: transparent;
+}
+:where(body *)::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 999px;
+}
+:where(body *):hover::-webkit-scrollbar-thumb,
+:where(body *)[data-scrolling]::-webkit-scrollbar-thumb {
+  background: var(--scroll-thumb);
+}
+/* Firefox has no ::-webkit-scrollbar: thin bar, thumb only on hover or while scrolling */
+@supports (-moz-appearance: none) {
+  :where(body *) {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+  }
+  :where(body *):hover,
+  :where(body *)[data-scrolling] {
+    scrollbar-color: var(--scroll-thumb) transparent;
+  }
 }
 
 /* ---------------- motion: state changes take 0.3-0.8 s ---------------- */

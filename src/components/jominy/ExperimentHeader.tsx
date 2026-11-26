@@ -1,6 +1,8 @@
 /** Experiment header: name, steel, carbon %, grain size (optional) and the hardness scale (HRC). */
 import { useEffect, useId, useState, type ReactNode } from 'react';
 import { t } from '../../i18n/ar';
+import { digits, isolate } from '../../i18n/format';
+import { stripIsolates } from '../../lib/arabicText';
 import type { Experiment, ExperimentInput } from '../../state/experimentsStore';
 import { ProvenanceList } from '../ProvenanceBadge';
 import { NumberField } from './NumberField';
@@ -36,17 +38,36 @@ function TextField({ value, onCommit, placeholder }: { value: string; onCommit: 
   );
 }
 
+/** "name · steel · C 0.40%" for the folded card */
+function summaryOf(e: Experiment): string {
+  const parts = [e.name.trim(), e.steel.trim() ? isolate(e.steel.trim()) : '', e.carbonWt != null ? isolate(`C ${digits(e.carbonWt, { digits: 2 })}%`) : ''];
+  return parts.filter(Boolean).join(' · ');
+}
+
 export function ExperimentHeader({ e, update }: { e: Experiment; update: (patch: ExperimentInput) => void }) {
   const uid = useId();
   const h = t.jominy.header;
+  // folded to one line once the card is filled in (carbon given, readings entered), so the readings list keeps its room
+  const folded = e.carbonWt != null && e.readings.length > 0;
   return (
-    <section aria-labelledby={`${uid}-t`} className="rounded-2xl border border-hairline bg-surface p-4 shadow-card xl:px-4 xl:py-3">
-      <div className="flex items-center gap-2">
-        <h2 id={`${uid}-t`} className="font-semibold">
+    <details
+      key={`${e.id}-${folded}`}
+      open={!folded}
+      data-experiment-card
+      className="group rounded-2xl border border-hairline bg-surface p-4 shadow-card xl:px-4 xl:py-3"
+    >
+      <summary aria-labelledby={`${uid}-t`} className="flex cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
+        <h2 id={`${uid}-t`} className="shrink-0 font-semibold">
           {h.title}
         </h2>
         <ProvenanceList items={[{ badge: 'input' }]} />
-      </div>
+        <span className="min-w-0 flex-1 truncate text-xs text-muted group-open:hidden" title={stripIsolates(summaryOf(e))}>
+          {summaryOf(e)}
+        </span>
+        <span aria-hidden="true" className="ms-auto text-muted transition-transform duration-300 group-open:rotate-180">
+          ▾
+        </span>
+      </summary>
       <div className="mt-3 grid grid-cols-2 gap-3 xl:mt-2 xl:gap-x-3 xl:gap-y-2">
         <div className="col-span-2 xl:col-span-1">
           <Labelled label={h.name}>
@@ -82,6 +103,6 @@ export function ExperimentHeader({ e, update }: { e: Experiment; update: (patch:
           <span className="font-semibold text-ink">{h.scaleValue}</span>
         </div>
       </div>
-    </section>
+    </details>
   );
 }

@@ -34,19 +34,27 @@ const DOT: Record<Provenance, string> = {
 const POPOVER_WIDTH = 304; // px, 19rem
 const MARGIN = 8;
 
-function PopoverBody({ item }: { item: ProvenanceItem }) {
-  const b = provenanceAr[item.badge];
+/**
+ * Items that would show identical pills (same kind, same document and page) become one group, in the order
+ * they first appear, so two identical badges never stand side by side; exact duplicates are dropped.
+ */
+export function groupProvenance(items: readonly ProvenanceItem[]): ProvenanceItem[][] {
+  const groups = new Map<string, ProvenanceItem[]>();
+  for (const it of items) {
+    const key = `${it.badge}|${it.source?.document ?? ''}|${it.source?.printedPage ?? ''}`;
+    const g = groups.get(key) ?? [];
+    if (!g.some((x) => JSON.stringify(x) === JSON.stringify(it))) g.push(it);
+    groups.set(key, g);
+  }
+  return [...groups.values()];
+}
+
+/** What one source item adds to the popover: source and pages, uncertainty, formula, note. */
+function ItemDetails({ item }: { item: ProvenanceItem }) {
   const u = item.uncertainty;
   const fAr = item.formula ? formulaAr(item.formula) : null;
   return (
-    <div className="space-y-2.5 text-[13px] leading-6">
-      <div>
-        <div className="flex items-center gap-2 font-semibold">
-          <span className={`inline-block size-2 rounded-full ${DOT[item.badge]}`} aria-hidden="true" />
-          {b.label}
-        </div>
-        <p className="text-muted">{b.meaning}</p>
-      </div>
+    <>
       {item.source && (
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
           <dt className="text-muted">{t.provenance.source}</dt>
@@ -89,12 +97,33 @@ function PopoverBody({ item }: { item: ProvenanceItem }) {
           <p>{item.noteAr}</p>
         </div>
       )}
+    </>
+  );
+}
+
+/** The kind (label and meaning) once, then the details of every item behind this pill. */
+function PopoverBody({ items }: { items: readonly ProvenanceItem[] }) {
+  const b = provenanceAr[items[0]!.badge];
+  return (
+    <div className="space-y-2.5 text-[13px] leading-6">
+      <div>
+        <div className="flex items-center gap-2 font-semibold">
+          <span className={`inline-block size-2 rounded-full ${DOT[items[0]!.badge]}`} aria-hidden="true" />
+          {b.label}
+        </div>
+        <p className="text-muted">{b.meaning}</p>
+      </div>
+      {items.map((item, i) => (
+        <div key={i} data-popover-item className={`space-y-2.5 ${i > 0 ? 'border-t border-hairline pt-2.5' : ''}`}>
+          <ItemDetails item={item} />
+        </div>
+      ))}
     </div>
   );
 }
 
 /** `compact`: a small coloured dot instead of the pill (dense tables); same label, same popover */
-export function ProvenanceBadge({ item, compact = false }: { item: ProvenanceItem; compact?: boolean }) {
+export function ProvenanceBadge({ item, extra = [], compact = false }: { item: ProvenanceItem; extra?: readonly ProvenanceItem[]; compact?: boolean }) {
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<{ top: number; start: number; width: number } | null>(null);
   const btn = useRef<HTMLButtonElement>(null);
@@ -161,6 +190,7 @@ export function ProvenanceBadge({ item, compact = false }: { item: ProvenanceIte
         aria-haspopup="dialog"
         aria-label={`${t.provenance.label}: ${label}`}
         data-badge={item.badge}
+        data-count={extra.length ? extra.length + 1 : undefined}
         onClick={() => setOpen((o) => !o)}
         title={compact ? `${label}${item.source ? ` · ${t.provenance.pageShort} ${isolate(String(item.source.printedPage))}` : ''}` : undefined}
         className={
@@ -188,7 +218,7 @@ export function ProvenanceBadge({ item, compact = false }: { item: ProvenanceIte
             className="anim-fade fixed z-50 rounded-xl border border-hairline bg-surface p-3.5 text-ink shadow-card"
             style={{ top: pos?.top ?? -9999, insetInlineStart: pos?.start ?? 0, width: pos?.width ?? POPOVER_WIDTH }}
           >
-            <PopoverBody item={item} />
+            <PopoverBody items={[item, ...extra]} />
           </div>,
           document.body,
         )}
@@ -197,11 +227,22 @@ export function ProvenanceBadge({ item, compact = false }: { item: ProvenanceIte
 }
 
 /** All badges of a value, in order. */
-export function ProvenanceList({ items, className = '', compact = false }: { items: readonly ProvenanceItem[]; className?: string; compact?: boolean }) {
+export function ProvenanceList({
+  items,
+  className = '',
+  compact = false,
+  nowrap = false,
+}: {
+  items: readonly ProvenanceItem[];
+  className?: string;
+  compact?: boolean;
+  /** keep the pills on one line */
+  nowrap?: boolean;
+}) {
   return (
-    <span className={`inline-flex items-center ${compact ? 'gap-0.5' : 'flex-wrap gap-1'} ${className}`}>
-      {items.map((p, i) => (
-        <ProvenanceBadge key={`${p.badge}-${p.source?.id ?? ''}-${i}`} item={p} compact={compact} />
+    <span data-prov-list className={`inline-flex items-center ${compact ? 'gap-0.5' : 'gap-1'} ${compact || nowrap ? 'flex-nowrap' : 'flex-wrap'} ${className}`}>
+      {groupProvenance(items).map((g, i) => (
+        <ProvenanceBadge key={`${g[0]!.badge}-${g[0]!.source?.id ?? ''}-${i}`} item={g[0]!} extra={g.slice(1)} compact={compact} />
       ))}
     </span>
   );

@@ -5,8 +5,10 @@ import './index.css';
 import App from './App.tsx';
 import { usePwaStore } from './state/pwaStore.ts';
 import { bindTheme } from './state/themeStore.ts';
+import { bindScrollState } from './app/scrollState.ts';
 
 bindTheme();
+bindScrollState();
 
 // registerType 'prompt': a new version is installed only after the user accepts it
 const updateSW = registerSW({

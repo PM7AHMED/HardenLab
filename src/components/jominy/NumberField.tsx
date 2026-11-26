@@ -15,11 +15,13 @@ export interface NumberFieldProps extends Omit<InputHTMLAttributes<HTMLInputElem
   allowEmpty?: boolean;
   invalidLabel?: string;
   validate?: (v: number) => boolean;
+  /** 'cell': an inline editable table cell (no box until hover or focus) */
+  variant?: 'boxed' | 'cell';
 }
 
 export const show = (v: number | null, d: number) => (v == null ? '' : digits(v, { digits: d }).replace('−', '-'));
 
-export function NumberField({ value, onCommit, shownDigits = 3, allowEmpty = true, invalidLabel, validate, className = '', ...rest }: NumberFieldProps) {
+export function NumberField({ value, onCommit, shownDigits = 3, allowEmpty = true, invalidLabel, validate, variant = 'boxed', className = '', ...rest }: NumberFieldProps) {
   const [draft, setDraft] = useState(show(value, shownDigits));
   const [bad, setBad] = useState(false);
   useEffect(() => {
@@ -64,7 +66,11 @@ export function NumberField({ value, onCommit, shownDigits = 3, allowEmpty = tru
           }
           rest.onKeyDown?.(e);
         }}
-        className={`num rounded-lg border bg-surface px-2.5 py-1.5 text-start transition-colors duration-300 outline-none focus:border-action ${bad ? 'border-warn' : 'border-hairline'} ${className}`}
+        className={`num text-start transition-colors duration-300 outline-none ${
+          variant === 'cell'
+            ? `rounded-md border bg-transparent px-1.5 py-0.5 hover:border-hairline focus:border-action focus:bg-surface ${bad ? 'border-warn' : 'border-transparent'}`
+            : `rounded-lg border bg-surface px-2.5 py-1.5 focus:border-action ${bad ? 'border-warn' : 'border-hairline'}`
+        } ${className}`}
       />
       {bad && invalidLabel && (
         <span role="alert" className="text-xs text-warn">

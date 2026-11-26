@@ -204,12 +204,12 @@ export function ReadingsEntry({ readings, steps, onChange }: { readings: Reading
           <table className="w-full border-collapse text-sm">
             <thead className="sticky top-0 bg-surface text-xs text-muted">
               <tr className="border-b border-hairline">
-                <th className="py-1.5 text-start font-medium">{t.jominy.readings.index}</th>
-                <th className="py-1.5 text-start font-medium">{unitLabel}</th>
-                <th className="py-1.5 text-start font-medium">{unit === 'mm' ? t.jominy.readings.unitJ : t.jominy.readings.unitMm}</th>
-                <th className="py-1.5 text-start font-medium">{t.jominy.readings.hrc}</th>
-                {showBand && <th className="py-1.5 text-start font-medium">{t.jominy.readings.band}</th>}
-                <th className="py-1.5">
+                <th className="py-1 text-start font-medium">{t.jominy.readings.index}</th>
+                <th className="py-1 text-start font-medium">{unitLabel}</th>
+                <th className="py-1 text-start font-medium">{unit === 'mm' ? t.jominy.readings.unitJ : t.jominy.readings.unitMm}</th>
+                <th className="py-1 text-start font-medium">{t.jominy.readings.hrc}</th>
+                {showBand && <th className="py-1 text-start font-medium">{t.jominy.readings.band}</th>}
+                <th className="py-1">
                   <span className="sr-only">{t.jominy.readings.remove}</span>
                 </th>
               </tr>
@@ -222,8 +222,8 @@ export function ReadingsEntry({ readings, steps, onChange }: { readings: Reading
                 const other = unit === 'mm' ? formatNumber(inchesToSixteenths(r.positionIn), { digits: 2 }) : formatNumber(inchesToMm(r.positionIn), { digits: 2 });
                 return (
                   <tr key={`${r.positionIn}-${i}`} className={`border-b border-hairline align-top last:border-b-0 ${warnings.length ? 'bg-sand/10' : ''}`}>
-                    <td className="num py-1.5 pe-2 text-xs text-muted">{formatNumber(i + 1, { digits: 0 })}</td>
-                    <td className="py-1 pe-2">
+                    <td className="num py-1.5 pe-1.5 text-xs text-muted">{formatNumber(i + 1, { digits: 0 })}</td>
+                    <td className="py-0.5 pe-1.5">
                       <NumberField
                         aria-label={`${t.jominy.readings.position} ${digits(i + 1, { digits: 0 })}`}
                         value={Math.round(inchesToPosition(r.positionIn, unit) * 1e6) / 1e6}
@@ -231,18 +231,20 @@ export function ReadingsEntry({ readings, steps, onChange }: { readings: Reading
                         allowEmpty={false}
                         validate={(v) => v >= 0}
                         onCommit={(v) => v != null && updateAt(i, { positionIn: positionToInches(v, unit) })}
-                        className="w-20 py-1"
+                        variant="cell"
+                        className="w-16 text-sm"
                       />
                     </td>
-                    <td className="num py-1.5 pe-2 text-xs text-muted">{other}</td>
-                    <td className="py-1 pe-2">
+                    <td className="num py-1.5 pe-1.5 text-xs whitespace-nowrap text-muted">{other}</td>
+                    <td className="py-0.5 pe-1.5">
                       <NumberField
                         aria-label={`${t.jominy.readings.hrc} ${digits(i + 1, { digits: 0 })}`}
                         value={r.hrc}
                         shownDigits={2}
                         allowEmpty={false}
                         onCommit={(v) => v != null && updateAt(i, { hrc: v })}
-                        className="w-20 py-1"
+                        variant="cell"
+                        className="w-16 text-sm font-semibold"
                       />
                       {warnings.length > 0 && (
                         <ul className="mt-1 space-y-0.5 text-[11.5px] leading-5">
@@ -253,7 +255,7 @@ export function ReadingsEntry({ readings, steps, onChange }: { readings: Reading
                       )}
                     </td>
                     {band && (
-                      <td className="py-1.5 pe-2 text-xs">
+                      <td className="py-1.5 pe-1.5 text-[11px] whitespace-nowrap">
                         <span
                           data-band={band.status}
                           className={band.status === 'inside' ? 'text-teal' : band.status === 'edge' || band.status === 'not-covered' ? 'text-muted' : 'text-warn'}
@@ -262,12 +264,12 @@ export function ReadingsEntry({ readings, steps, onChange }: { readings: Reading
                         </span>
                       </td>
                     )}
-                    <td className="py-1 text-end">
+                    <td className="py-0.5 text-end">
                       <button
                         type="button"
                         onClick={() => removeAt(i)}
                         aria-label={`${t.jominy.readings.remove} ${digits(i + 1, { digits: 0 })}`}
-                        className="rounded-md p-1 text-muted transition-colors duration-300 hover:bg-paper hover:text-warn"
+                        className="rounded-md p-0.5 text-muted transition-colors duration-300 hover:bg-paper hover:text-warn"
                       >
                         <Icon name="close" className="size-4" />
                       </button>

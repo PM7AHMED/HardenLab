@@ -53,7 +53,7 @@ export function StartCard({ onTryExample }: { onTryExample: () => void }) {
 /** Shown above an illustrative experiment: what it is, and a one-click remove. */
 export function IllustrativeBanner({ onRemove }: { onRemove: () => void }) {
   return (
-    <div data-illustrative-banner role="note" className="flex items-center gap-2 rounded-xl border border-dashed border-muted/60 bg-paper px-3 py-2 text-[13px] leading-5">
+    <div data-illustrative-banner role="note" className="flex items-center gap-2 rounded-xl border border-dashed border-muted/60 bg-paper px-3 py-1.5 text-[13px] leading-5">
       <ProvenanceList items={[{ badge: lectureIllustrativeExample.provenance, source: lectureIllustrativeExample.source, noteAr: lectureIllustrativeExample.descriptionAr }]} compact />
       <span className="min-w-0 flex-1">{t.jominy.example.banner}</span>
       <button

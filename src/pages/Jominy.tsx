@@ -76,7 +76,7 @@ export function Jominy() {
         <div className="grid gap-5 xl:grid-cols-[22rem_minmax(0,1fr)] xl:items-start">
           {/* side column: sticky, at most the viewport height (24 px above and below); the page is the only
               scroll container except the readings list, which takes all the height left in this column */}
-          <div data-side-column className="space-y-4 xl:sticky xl:top-6 xl:flex xl:h-[calc(100dvh-3rem)] xl:max-h-[calc(100dvh-3rem)] xl:flex-col xl:gap-4 xl:space-y-0">
+          <div data-side-column className="space-y-4 xl:sticky xl:top-6 xl:flex xl:h-[calc(100dvh-3rem)] xl:max-h-[calc(100dvh-3rem)] xl:flex-col xl:gap-3 xl:space-y-0">
             {e.illustrative && (
               <div className="xl:shrink-0">
                 <IllustrativeBanner onRemove={() => removeExperiment(e.id)} />

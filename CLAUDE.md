@@ -64,6 +64,7 @@ The type is `Provenance` in `src/data/types.ts`. Each data item also carries a `
 - `src/i18n/`: Arabic strings (`ar.ts`) and the number format helper (`format.ts`).
 - `src/theme/`: the hardness ramp. `src/app/`: the shell and page list. `src/components/`, `src/pages/`: React UI.
 - `tools/digitize/`: the Python scripts that generated the `fig6_*.ts` files from the PDF's vector paths (see its README).
+- `tools/overflow/`: the overflow sweep run in the browser pane at 1366, 1440 and 1920 px (see its README); it must report nothing before a layout change is done.
 
 ## Units
 - The book uses inches. Jominy positions are in sixteenths of an inch.
