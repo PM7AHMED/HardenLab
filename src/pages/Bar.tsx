@@ -14,6 +14,8 @@ import { LengthField } from '../components/common/LengthField';
 import { Segmented } from '../components/common/Segmented';
 import { experimentLabel } from '../components/jominy/ExperimentPicker';
 import { Icon } from '../components/Icon';
+import { BarSceneCard, SceneToggle } from '../components/scene/SceneCard';
+import { barSceneCase, type BarSceneCase } from '../components/scene/sceneInputs';
 import { ProvenanceList } from '../components/ProvenanceBadge';
 import { t } from '../i18n/ar';
 import { digits, formatInchMm, isolate } from '../i18n/format';
@@ -182,6 +184,8 @@ export function Bar() {
   );
   const limitOf = (m: Medium) => limits.find((l) => l.m === m)?.r ?? null;
 
+  const sceneCases = useMemo(() => results.map((x) => barSceneCase(x.key, x.medium, x.r)).filter((c): c is BarSceneCase => c != null), [results]);
+
   const conditions = results[0]?.r.warnings.filter((w) => w.code === 'CHART_CONDITIONS') ?? [];
   const condMedia = compare === 'media' ? results.flatMap((x) => x.r.warnings.filter((w) => w.code === 'CHART_CONDITIONS')) : conditions;
   const Dmax = Math.max(...results.map((x) => x.D), 0.01);
@@ -217,14 +221,17 @@ export function Bar() {
 
   return (
     <div className="space-y-5">
-      <header>
-        <h1 className="flex items-center gap-3 text-2xl font-bold sm:text-3xl">
-          <span className="grid size-11 place-items-center rounded-xl bg-action-soft text-action">
-            <Icon name="bar" className="size-6" />
-          </span>
-          {t.pages.bar.title}
-        </h1>
-        <p className="mt-2 max-w-3xl text-[15px] leading-7 text-muted">{s.lead}</p>
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="flex items-center gap-3 text-2xl font-bold sm:text-3xl">
+            <span className="grid size-11 place-items-center rounded-xl bg-action-soft text-action">
+              <Icon name="bar" className="size-6" />
+            </span>
+            {t.pages.bar.title}
+          </h1>
+          <p className="mt-2 max-w-3xl text-[15px] leading-7 text-muted">{s.lead}</p>
+        </div>
+        <SceneToggle page="bar" />
       </header>
 
       {/* inputs */}
@@ -302,6 +309,8 @@ export function Bar() {
           ))}
         </div>
       </section>
+
+      {sceneCases.length > 0 && <BarSceneCard cases={sceneCases} />}
 
       {!jominy ? null : compare === 'none' ? (
         <div className="grid gap-5 xl:grid-cols-[minmax(0,25rem)_minmax(0,1fr)] xl:items-start">

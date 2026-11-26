@@ -64,6 +64,11 @@ export const FORMULAS = {
   /** band.ts: a reading against the 4145H hardenability band of Fig 6.9(b) */
   bandCheck: (uncertainty: number) =>
     `inside when lower(x) <= HRC <= upper(x), limits linear between drawn points; within ${fmt(uncertainty, 2)} HRC of a limit: on the edge`,
+  /** scene.ts: schematic timeline of the cooling front in the 3D Jominy scene */
+  sceneCoolingFront: () =>
+    'schematic: front speed proportional to the cooling rate at 700 °C on the Figure 6.10 top scale (log-linear between labels; the first label rate before it); t = 1 at the last label',
+  /** scene.ts: colour of the bar in the 3D Jominy scene */
+  sceneBarColour: () => 'bar colour = hardness ramp at HRC(x), HRC linear between neighbouring readings; no colour outside the readings',
   /** units.ts: every displayed unit conversion */
   unitConversion: () => 'mm = in × 25.4 ; J (1/16 in) = in × 16',
 } as const;

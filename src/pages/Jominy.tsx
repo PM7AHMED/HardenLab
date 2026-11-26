@@ -2,6 +2,7 @@
  * Jominy experiment page: entry (header and readings) on the start side, the chart and the five-step
  * result beside it. Every number comes from fiveSteps() in src/lib.
  */
+import { useMemo } from 'react';
 import { ExperimentHeader } from '../components/jominy/ExperimentHeader';
 import { ExperimentPicker } from '../components/jominy/ExperimentPicker';
 import { FiveStepsView } from '../components/jominy/FiveStepsView';
@@ -9,12 +10,18 @@ import { JominyChart } from '../components/jominy/JominyChart';
 import { ReadingsEntry } from '../components/jominy/ReadingsEntry';
 import { IllustrativeBanner, StartCard } from '../components/jominy/StartCard';
 import { Icon } from '../components/Icon';
+import { JominySceneCard, SceneToggle } from '../components/scene/SceneCard';
+import { jominySceneInput } from '../components/scene/sceneInputs';
 import { t } from '../i18n/ar';
+import { isolate } from '../i18n/format';
 import { useExperimentsStore } from '../state/experimentsStore';
 import { useLabStore } from '../state/labStore';
 import { useNavStore } from '../state/navStore';
 import { lectureExampleInput } from '../state/lectureExample';
 import { useActiveExperiment, useFiveSteps } from '../state/useActiveExperiment';
+import { bookCurves } from '../state/bookCurves';
+import { useSceneStore } from '../state/sceneStore';
+import type { Experiment } from '../state/experimentsStore';
 
 function OverlayToggles() {
   const { showBookCurves, showBand, setShowBookCurves, setShowBand } = useLabStore();
@@ -34,6 +41,32 @@ function OverlayToggles() {
       </label>
     </fieldset>
   );
+}
+
+/** The 3D scene card: the open experiment's readings, or a read-only book curve the student picks. */
+function SceneBlock({ e }: { e: Experiment | null }) {
+  const bookCurveId = useSceneStore((s) => s.bookCurveId);
+  const setBookCurve = useSceneStore((s) => s.setBookCurve);
+  const input = useMemo(() => jominySceneInput(e, bookCurveId), [e, bookCurveId]);
+  const extra =
+    input.source === 'book' ? (
+      <label className="flex flex-wrap items-center gap-2 text-sm">
+        <span className="text-xs font-semibold text-muted">{t.scene.jominy.bookCurve}</span>
+        <select
+          value={input.bookCurveId ?? ''}
+          onChange={(ev) => setBookCurve(ev.target.value)}
+          className="rounded-lg border border-hairline bg-surface px-2.5 py-1.5 outline-none transition-colors duration-300 focus:border-action"
+        >
+          {bookCurves.map((c) => (
+            <option key={c.id} value={c.id}>
+              {isolate(c.steel)}
+            </option>
+          ))}
+        </select>
+        <span className="text-xs text-muted">{t.scene.jominy.noReadings}</span>
+      </label>
+    ) : null;
+  return <JominySceneCard input={input} extra={extra} />;
 }
 
 export function Jominy() {
@@ -64,13 +97,17 @@ export function Jominy() {
           </h1>
           <p className="mt-2 max-w-2xl text-[15px] leading-7 text-muted">{t.jominy.lead}</p>
         </div>
-        <ExperimentPicker active={e} />
+        <div className="flex flex-wrap items-center gap-3">
+          <SceneToggle page="jominy" />
+          <ExperimentPicker active={e} />
+        </div>
       </header>
 
       {!e ? (
         <div className="space-y-4">
           <div className="rounded-2xl border border-dashed border-hairline bg-surface/70 p-6 text-muted">{t.jominy.empty}</div>
           <StartCard onTryExample={tryExample} />
+          <SceneBlock e={null} />
         </div>
       ) : (
         <div className="grid gap-5 xl:grid-cols-[22rem_minmax(0,1fr)] xl:items-start">
@@ -89,6 +126,7 @@ export function Jominy() {
           </div>
           <div className="min-w-0 space-y-5">
             {empty && <StartCard onTryExample={tryExample} />}
+            <SceneBlock e={e} />
             <section className="rounded-2xl border border-hairline bg-surface p-4 shadow-card">
               <h2 className="mb-2 font-semibold">{t.jominy.chart.title}</h2>
               <JominyChart steps={steps} showBookCurves={showBookCurves} showBand={showBand} controls={<OverlayToggles />} />

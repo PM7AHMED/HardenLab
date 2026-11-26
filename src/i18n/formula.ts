@@ -131,6 +131,15 @@ export const FORMULA_AR: { readonly [K in FormulaId]: Wording } = {
     ar: (m) =>
       ar(`تقع القراءة داخل النطاق إذا كانت بين الحد الأدنى والحد الأعلى عند موضعها، والحدّان باستكمال خطي بين نقطتين مرسومتين؛ وإذا بعدت عن أحد الحدين أقل من ${m[1]} HRC فهي على الحافة`),
   },
+  sceneCoolingFront: {
+    re: /^schematic: front speed proportional to the cooling rate at 700 °C on the Figure 6\.10 top scale \(log-linear between labels; the first label rate before it\); t = 1 at the last label$/,
+    ar: () =>
+      ar('توقيت تخطيطي: سرعة جبهة التبريد تتناسب مع معدل التبريد عند 700 °C في المقياس العلوي للشكل 6.10، باستكمال لوغاريتمي بين علامتين، وبمعدل أول علامة قبلها؛ ويبلغ الزمن الواحد عند آخر علامة'),
+  },
+  sceneBarColour: {
+    re: /^bar colour = hardness ramp at HRC\(x\), HRC linear between neighbouring readings; no colour outside the readings$/,
+    ar: () => 'يُلوَّن القضيب بتدرّج الصلادة عند كل موضع، والصلادة باستكمال خطي بين قراءتين متجاورتين؛ ولا لون حيث لا توجد قراءة',
+  },
   unitConversion: {
     re: /^mm = in × 25\.4 ; J \(1\/16 in\) = in × 16$/,
     ar: () => ar('التحويل: كل 1 in يساوي 25.4 mm، وكل جزء من 16 من البوصة موضع جوميني واحد'),

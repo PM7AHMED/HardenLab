@@ -32,6 +32,8 @@ const SAMPLES: { [K in FormulaId]: Parameters<(typeof FORMULAS)[K]>[] } = {
   barProfile: [[]],
   selectSteels: [[]],
   bandCheck: [[0.47], [0.472]],
+  sceneCoolingFront: [[]],
+  sceneBarColour: [[]],
   unitConversion: [[]],
 };
 

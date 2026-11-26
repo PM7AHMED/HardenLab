@@ -75,10 +75,11 @@ export const bookFacts: readonly BookFact[] = [
       { value: 24, unit: '°C', what: 'water temperature (about)' },
     ]),
   fact('jominy-procedure', 114, 'Section 6.3.2',
-    'يستمر الإخماد من الطرف نحو 20 دقيقة حتى يقترب القضيب من حرارة الغرفة؛ بعدها يُجلخ سطحان مستويان متقابلان بعمق 0.02 in، ثم تُقاس الصلادة كل 1/16 in على طول القضيب مع تقليص الخطوة إلى 1/32 in قرب الطرف المُخمَد لأن الصلادة تتغير هناك بسرعة',
+    'يستمر الإخماد من الطرف نحو 20 دقيقة حتى يقترب القضيب من حرارة الغرفة؛ بعدها يُجلخ سطحان مستويان متقابلان بعمق 0.02 in، بين أحدهما والآخر 180° حول محور القضيب، ثم تُقاس الصلادة كل 1/16 in على طول القضيب مع تقليص الخطوة إلى 1/32 in قرب الطرف المُخمَد لأن الصلادة تتغير هناك بسرعة',
     [
       { value: 20, unit: 'min', what: 'end-quench duration (about)' },
       { value: 0.02, unit: 'in', what: 'depth of the two ground flats' },
+      { value: 180, unit: '°', what: 'angle between the two ground flats' },
       { value: 1 / 16, unit: 'in', what: 'hardness reading interval' },
       { value: 1 / 32, unit: 'in', what: 'reading interval near the quenched end' },
     ]),

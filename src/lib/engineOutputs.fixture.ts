@@ -14,6 +14,7 @@ import { dcFromDI, diFromDc } from './grossmann';
 import { analyse, coolingRateAt, diFromJominy, hardness50M, jominyChain, jominyFromDI } from './jominy';
 import { selectSteels } from './select';
 import { compositionReceipt } from './receipt';
+import { barColourProvenance, coolingFrontSchedule, readingsFromBookCurve } from './scene';
 
 export function engineOutputs(): unknown[] {
   const falling = { carbon: 0.4, points: Array.from({ length: 32 }, (_, i) => [i + 1, 20 + 40 * Math.exp(-(i + 1) / 8)] as const) };
@@ -45,5 +46,6 @@ export function engineOutputs(): unknown[] {
     fiveSteps({ readings: [1, 2, 3, 4, 6, 8].map((J, i) => ({ positionIn: J / 16, hrc: [59, 54, 50, 46, 40, 35][i]! })), carbonWt: 0.4, quenchKey: '0.35' }),
     fiveSteps({ readings: [{ positionIn: 1 / 16, hrc: 60 }, { positionIn: 2 / 16, hrc: 75 }], carbonWt: 0.4, quenchKey: '∞' }),
     fiveSteps({ readings: [{ positionIn: 1 / 16, hrc: 30 }], carbonWt: 0.95, quenchKey: '0.02' }),
+    coolingFrontSchedule(), barColourProvenance, readingsFromBookCurve(curves[0]!),
   ];
 }
