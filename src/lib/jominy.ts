@@ -97,7 +97,8 @@ export function analyse(readings: readonly JominyReading[], C: number, unit: Pos
   const h50 = hardness50M(C);
   const warnings: EngineWarning[] = [];
 
-  if (pts.length < 6) warnings.push(warn('FEW_READINGS', `عدد القراءات ${pts.length} أقل من 6؛ النتيجة أقل موثوقية`));
+  // 'fewer than 6 readings' only for 1-5 readings; with none there is nothing to qualify yet
+  if (pts.length > 0 && pts.length < 6) warnings.push(warn('FEW_READINGS', `عدد القراءات ${pts.length} أقل من 6؛ النتيجة أقل موثوقية`));
   for (const p of pts)
     if (p.hrc < 20 || p.hrc > 70) warnings.push(warn('HRC_OUT_OF_RANGE', `القراءة ${fmt(p.hrc, 1)} HRC عند J = ${fmt(p.J, 2)} خارج المدى المعتاد من 20 إلى 70`, { at: [p.J] }));
   for (let i = 0; i < pts.length - 1; i++) {

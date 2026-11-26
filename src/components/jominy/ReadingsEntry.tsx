@@ -83,7 +83,8 @@ export function ReadingsEntry({ readings, steps, onChange }: { readings: Reading
   const unitLabel = unit === 'mm' ? t.jominy.readings.unitMm : t.jominy.readings.unitJ;
 
   return (
-    <section aria-labelledby={`${uid}-t`} className="rounded-2xl border border-hairline bg-surface p-4 shadow-card">
+    <section aria-labelledby={`${uid}-t`} data-readings-card className="rounded-2xl border border-hairline bg-surface p-4 shadow-card xl:flex xl:min-h-0 xl:flex-col">
+      <div className="xl:shrink-0">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id={`${uid}-t`} className="font-semibold">
           {t.jominy.readings.title}
@@ -189,11 +190,13 @@ export function ReadingsEntry({ readings, steps, onChange }: { readings: Reading
         </ul>
       )}
 
-      {/* readings */}
+      </div>
+
+      {/* readings: on wide screens the list fills the rest of the sticky column and scrolls inside it */}
       {sorted.length === 0 ? (
         <p className="mt-4 text-sm text-muted">{t.jominy.readings.empty}</p>
       ) : (
-        <div className="mt-3 max-h-[28rem] overflow-auto">
+        <div data-readings-list className="mt-3 max-h-[28rem] overflow-auto xl:max-h-none xl:min-h-[11rem] xl:flex-1">
           <table className="w-full border-collapse text-sm">
             <thead className="sticky top-0 bg-surface text-xs text-muted">
               <tr className="border-b border-hairline">

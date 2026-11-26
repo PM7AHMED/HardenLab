@@ -12,7 +12,7 @@ import { fig6_6 } from '../../data/book/fig6_6';
 import { fig6_8 } from '../../data/book/fig6_8';
 import { fig6_9a } from '../../data/book/fig6_9a';
 import { fig6_9b } from '../../data/book/fig6_9b';
-import { halfMartensiteHardness, jominyQuenchTime } from '../../data/lecture/lecture04';
+import { halfMartensiteHardness, jominyQuenchTime, lectureIllustrativeExample } from '../../data/lecture/lecture04';
 import type { DigitizedFigure, SourceRef } from '../../data/types';
 import { t } from '../../i18n/ar';
 import { formatDate, formatNumber, formatPlusMinus, formatQuantity, isolate, NO_VALUE, sourceDocumentAr, sourceItemAr, sourcePagesAr } from '../../i18n/format';
@@ -114,6 +114,12 @@ export function ReportView({ experiment: e, steps, showBookCurves = false, showB
       <header className="border-b-2 border-ink pb-3">
         <h1 className="text-2xl font-bold">{t.report.title}</h1>
         {e?.name && <p className="text-muted">{e.name}</p>}
+        {e?.illustrative && (
+          <p data-illustrative-report className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted">
+            <ProvenanceList items={[{ badge: 'illustrative', source: lectureIllustrativeExample.source, noteAr: lectureIllustrativeExample.descriptionAr }]} />
+            {t.jominy.example.banner}
+          </p>
+        )}
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
           <label className="flex items-baseline gap-2">
             <span className="shrink-0 text-muted">{t.report.student}:</span>

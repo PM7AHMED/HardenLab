@@ -4,7 +4,10 @@ import { formatDate } from '../../i18n/format';
 import { useExperimentsStore, type Experiment } from '../../state/experimentsStore';
 import { useLabStore } from '../../state/labStore';
 
-export const experimentLabel = (e: Experiment): string => e.name.trim() || `${t.store.untitled} · ${formatDate(e.createdAt)}`;
+export const experimentLabel = (e: Experiment): string => {
+  const base = e.name.trim() || `${t.store.untitled} · ${formatDate(e.createdAt)}`;
+  return e.illustrative ? `${base} (${t.jominy.example.tag})` : base;
+};
 
 export function ExperimentPicker({ active, allowEdit = true }: { active: Experiment | null; allowEdit?: boolean }) {
   const experiments = useExperimentsStore((s) => s.experiments);

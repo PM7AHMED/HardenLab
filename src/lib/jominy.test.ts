@@ -92,3 +92,13 @@ describe('chain readings -> J50 -> DI -> Dc', () => {
     expect(c.dcChosen!.bound!.lower).toBeCloseTo(diFromJominy(8).value!, 12);
   });
 });
+
+describe('few-readings warning', () => {
+  it('only for 1 to 5 readings, never for none', async () => {
+    const { analyse: run } = await import('./jominy');
+    const pts = [1, 2, 3, 4, 6, 8].map((J, i) => ({ position: J, hrc: 60 - 4 * i }));
+    expect(run([], 0.4).warnings.map((w) => w.code)).not.toContain('FEW_READINGS');
+    for (let n = 1; n <= 5; n++) expect(run(pts.slice(0, n), 0.4).warnings.map((w) => w.code), String(n)).toContain('FEW_READINGS');
+    expect(run(pts, 0.4).warnings.map((w) => w.code)).not.toContain('FEW_READINGS');
+  });
+});

@@ -9,6 +9,7 @@ import { Expr } from '../common/Expr';
 import type { ReactNode } from 'react';
 import { t } from '../../i18n/ar';
 import { digits, formatInchMm, formatNumber, formatQuantity, isolate, NO_VALUE } from '../../i18n/format';
+import { lectureIllustrativeExample } from '../../data/lecture/lecture04';
 import { LECTURE_STEPS_SOURCE, quenchChoices, type FiveSteps } from '../../lib/fiveSteps';
 import type { EngineWarning, ProvenanceItem, Result } from '../../lib/result';
 import { sixteenthsToInches } from '../../lib/units';
@@ -32,18 +33,18 @@ function Notes({ warnings }: { warnings: readonly EngineWarning[] }) {
 
 function Step({ n, title, body, children, tone = 'step' }: { n: number | null; title: string; body: string; children: ReactNode; tone?: 'step' | 'route' }) {
   return (
-    <li className={`relative rounded-xl border p-3.5 ${tone === 'route' ? 'border-dashed border-indigo/40 bg-indigo/5' : 'border-hairline bg-surface'}`} data-step={n ?? 'route'}>
+    <li className={`relative rounded-xl border px-3 py-2.5 ${tone === 'route' ? 'border-dashed border-indigo/40 bg-indigo/5' : 'border-hairline bg-surface'}`} data-step={n ?? 'route'}>
       <div className="flex items-start gap-3">
         <span
           aria-hidden={n == null}
-          className={`num grid size-7 shrink-0 place-items-center rounded-full text-sm font-semibold ${tone === 'route' ? 'border border-indigo/50 text-indigo' : 'bg-ink text-surface'}`}
+          className={`num grid size-6 shrink-0 place-items-center rounded-full text-[13px] font-semibold ${tone === 'route' ? 'border border-indigo/50 text-indigo' : 'bg-ink text-surface'}`}
         >
           {n == null ? '↓' : isolate(String(n))}
         </span>
         <div className="min-w-0 flex-1">
-          <h3 className="font-semibold leading-7">{title}</h3>
+          <h3 className="leading-6 font-semibold">{title}</h3>
           <p className="text-xs leading-5 text-muted">{body}</p>
-          <div className="mt-2">{children}</div>
+          <div className="mt-1.5">{children}</div>
         </div>
       </div>
     </li>
@@ -85,9 +86,11 @@ export interface FiveStepsViewProps {
   onChooseH?: (key: string | null) => void;
   /** the 'هل تتقسّى قطعتي؟' button */
   onOpenBar?: () => void;
+  /** the readings are the lecture's illustrative example (badge 'illustrative' instead of 'input') */
+  illustrative?: boolean;
 }
 
-export function FiveStepsView({ steps, onChooseH, onOpenBar }: FiveStepsViewProps) {
+export function FiveStepsView({ steps, onChooseH, onOpenBar, illustrative = false }: FiveStepsViewProps) {
   const s = t.jominy.steps;
   const { status, readings, h50, j50, di, quench, dc, comparison } = steps;
   const ready = status === 'ok' || status === 'deep' || status === 'shallow';
@@ -106,11 +109,13 @@ export function FiveStepsView({ steps, onChooseH, onOpenBar }: FiveStepsViewProp
         </p>
       </div>
 
-      <ol className="grid gap-2.5">
+      {/* from 1600 px: steps 1-3 and the book route on the start side, steps 4-5 beside them; DOM order stays 1 -> 5 */}
+      <div data-steps-columns className="grid gap-2 min-[1600px]:grid-cols-2 min-[1600px]:items-start">
+      <ol className="grid gap-2">
         {/* 1) Jominy curve */}
         <Step n={1} title={s.s1} body={s.s1Body}>
           {first && last ? (
-            <Value prov={[{ badge: 'input' }]}>
+            <Value prov={[illustrative ? { badge: 'illustrative', source: lectureIllustrativeExample.source } : { badge: 'input' }]}>
               <span className="text-base font-normal">
                 {s.readingsCount} <span className="num font-semibold">{formatNumber(readings.length, { digits: 0 })}</span>، {s.from}{' '}
                 <Expr>{isolate(`J = ${formatPlain(first.J)}`)}</Expr> {s.to} <Expr>{isolate(`J = ${formatPlain(last.J)}`)}</Expr>
@@ -174,6 +179,8 @@ export function FiveStepsView({ steps, onChooseH, onOpenBar }: FiveStepsViewProp
           )}
         </Step>
 
+      </ol>
+      <ol start={4} className="grid gap-2">
         {/* 4) quench severity H */}
         <Step n={4} title={s.s4} body={s.s4Body}>
           {onChooseH ? (
@@ -254,6 +261,7 @@ export function FiveStepsView({ steps, onChooseH, onOpenBar }: FiveStepsViewProp
           )}
         </Step>
       </ol>
+      </div>
 
       {onOpenBar && (
         <div className="flex flex-wrap items-center gap-3 pt-1">

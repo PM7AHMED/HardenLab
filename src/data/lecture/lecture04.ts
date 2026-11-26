@@ -69,6 +69,29 @@ export const jominyQuenchTime = {
   lectureReadingIntervalIn: 1 / 16,
 } as const;
 
+/**
+ * The lecture's worked example on p.7 uses a curve the slide itself labels illustrative ('Illustrative Jominy
+ * curve'): 0.40% C, 43 HRC for 50% martensite, J50 = 5/16 in. These readings retrace that teaching example
+ * so a student can see the five steps work; they are not measured readings and carry the 'illustrative' badge.
+ * Positions in sixteenths of an inch (J), HRC.
+ */
+export const lectureIllustrativeExample = {
+  id: 'lecture04-illustrative-example',
+  source: lectureRef('figure', 'Jominy Hardness Curve', 7),
+  provenance: 'illustrative' as const,
+  titleAr: ar('مثال المحاضرة (توضيحي)'),
+  descriptionAr: ar('قراءات توضيحية تعيد مثال المحاضرة في الصفحة 7: كربون 0.40% مع منحنى تصفه المحاضرة نفسها بأنه توضيحي، فيكون J50 عند 5/16 in؛ ليست قراءات مقيسة ولا قيمًا من مصدر'),
+  carbonWt: 0.4,
+  readings: [
+    { J: 1, hrc: 59 },
+    { J: 2, hrc: 54 },
+    { J: 3, hrc: 50 },
+    { J: 4, hrc: 46 },
+    { J: 6, hrc: 40 },
+    { J: 8, hrc: 35 },
+  ],
+} as const;
+
 /** Other lecture statements recorded for context (lecture only; the book does not give them). */
 export const lectureNotes = [
   {

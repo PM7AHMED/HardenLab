@@ -37,6 +37,8 @@ export interface Experiment {
   discussion: string;
   /** ISO date-time */
   createdAt: string;
+  /** a teaching example loaded by the app (badge 'illustrative'), never presented as data */
+  illustrative?: boolean;
 }
 
 export type ExperimentInput = Partial<Omit<Experiment, 'kind' | 'id' | 'createdAt' | 'scale'>>;
@@ -111,6 +113,7 @@ export function parseExperiment(raw: unknown): Experiment | string {
     testDate: typeof o.testDate === 'string' ? o.testDate : '',
     discussion: typeof o.discussion === 'string' ? o.discussion : '',
     createdAt,
+    ...(o.illustrative === true ? { illustrative: true } : {}),
   };
 }
 
@@ -138,6 +141,7 @@ export function createExperimentsStore(storage: SafeStorage = safeStorage) {
             testDate: input.testDate ?? '',
             discussion: input.discussion ?? '',
             createdAt: new Date().toISOString(),
+            ...(input.illustrative ? { illustrative: true } : {}),
           };
           set({ experiments: [...get().experiments, e] });
           return id;

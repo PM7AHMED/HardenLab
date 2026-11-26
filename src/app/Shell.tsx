@@ -175,7 +175,7 @@ export function Shell({ children }: { children: ReactNode }) {
           <Logo />
           <span className="truncate font-bold">{t.app.name}</span>
         </header>
-        <main id="main" key={page} className="anim-fade mx-auto w-full max-w-6xl px-4 pt-5 pb-28 sm:px-6 lg:px-10 lg:pt-10 lg:pb-12 print:max-w-none print:p-0">
+        <main id="main" key={page} className="anim-fade mx-auto w-full max-w-6xl min-[1600px]:max-w-[96rem] px-4 pt-5 pb-28 sm:px-6 lg:px-10 lg:pt-10 lg:pb-12 print:max-w-none print:p-0">
           {children}
         </main>
       </div>

@@ -7,11 +7,13 @@ import { ExperimentPicker } from '../components/jominy/ExperimentPicker';
 import { FiveStepsView } from '../components/jominy/FiveStepsView';
 import { JominyChart } from '../components/jominy/JominyChart';
 import { ReadingsEntry } from '../components/jominy/ReadingsEntry';
+import { IllustrativeBanner, StartCard } from '../components/jominy/StartCard';
 import { Icon } from '../components/Icon';
 import { t } from '../i18n/ar';
 import { useExperimentsStore } from '../state/experimentsStore';
 import { useLabStore } from '../state/labStore';
 import { useNavStore } from '../state/navStore';
+import { lectureExampleInput } from '../state/lectureExample';
 import { useActiveExperiment, useFiveSteps } from '../state/useActiveExperiment';
 
 function OverlayToggles() {
@@ -40,6 +42,15 @@ export function Jominy() {
   const update = useExperimentsStore((s) => s.update);
   const { showBookCurves, showBand, setBarExperiment } = useLabStore();
   const go = useNavStore((s) => s.go);
+  const add = useExperimentsStore((s) => s.add);
+  const remove = useExperimentsStore((s) => s.remove);
+  const setActive = useLabStore((s) => s.setActive);
+  const empty = !e || e.readings.length === 0;
+  const tryExample = () => setActive(add(lectureExampleInput()));
+  const removeExperiment = (id: string) => {
+    remove(id);
+    setActive(null);
+  };
 
   return (
     <div className="space-y-5">
@@ -57,26 +68,41 @@ export function Jominy() {
       </header>
 
       {!e ? (
-        <div className="rounded-2xl border border-dashed border-hairline bg-surface/70 p-6 text-muted">{t.jominy.empty}</div>
+        <div className="space-y-4">
+          <div className="rounded-2xl border border-dashed border-hairline bg-surface/70 p-6 text-muted">{t.jominy.empty}</div>
+          <StartCard onTryExample={tryExample} />
+        </div>
       ) : (
         <div className="grid gap-5 xl:grid-cols-[22rem_minmax(0,1fr)] xl:items-start">
-          <div className="space-y-4">
-            <ExperimentHeader e={e} update={(patch) => update(e.id, patch)} />
+          {/* side column: stays in view while the chart and the steps scroll; the readings list scrolls inside it */}
+          <div data-side-column className="space-y-4 xl:sticky xl:top-6 xl:-mx-1 xl:flex xl:max-h-[calc(100dvh-3rem)] xl:flex-col xl:gap-4 xl:space-y-0 xl:overflow-y-auto xl:overscroll-contain xl:px-1 xl:pb-1">
+            {e.illustrative && (
+              <div className="xl:shrink-0">
+                <IllustrativeBanner onRemove={() => removeExperiment(e.id)} />
+              </div>
+            )}
+            <div className="xl:shrink-0">
+              <ExperimentHeader e={e} update={(patch) => update(e.id, patch)} />
+            </div>
             <ReadingsEntry readings={e.readings} steps={steps} onChange={(readings) => update(e.id, { readings })} />
           </div>
           <div className="min-w-0 space-y-5">
+            {empty && <StartCard onTryExample={tryExample} />}
             <section className="rounded-2xl border border-hairline bg-surface p-4 shadow-card">
               <h2 className="mb-2 font-semibold">{t.jominy.chart.title}</h2>
               <JominyChart steps={steps} showBookCurves={showBookCurves} showBand={showBand} controls={<OverlayToggles />} />
             </section>
-            <FiveStepsView
-              steps={steps}
-              onChooseH={(quenchKey) => update(e.id, { quenchKey })}
-              onOpenBar={() => {
-                setBarExperiment(e.id);
-                go('bar');
-              }}
-            />
+            {!empty && (
+              <FiveStepsView
+                steps={steps}
+                illustrative={e.illustrative === true}
+                onChooseH={(quenchKey) => update(e.id, { quenchKey })}
+                onOpenBar={() => {
+                  setBarExperiment(e.id);
+                  go('bar');
+                }}
+              />
+            )}
           </div>
         </div>
       )}

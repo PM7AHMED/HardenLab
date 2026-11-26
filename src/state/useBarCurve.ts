@@ -5,6 +5,7 @@
  */
 import { useMemo } from 'react';
 import { experimentLabel } from '../components/jominy/ExperimentPicker';
+import { lectureIllustrativeExample } from '../data/lecture/lecture04';
 import { jominyCurveFromInches, type JominyCurve } from '../lib/bar';
 import { figureProvenance } from '../lib/figureCurve';
 import type { ProvenanceItem } from '../lib/result';
@@ -35,7 +36,7 @@ export function curveOfExperiment(e: Experiment): BarCurve {
     label: experimentLabel(e),
     jominy: e.readings.length >= 2 ? jominyCurveFromInches(e.readings.map((r) => [r.positionIn, r.hrc] as const), e.carbonWt ?? NaN) : null,
     missing,
-    provenance: [{ badge: 'input' }],
+    provenance: [e.illustrative ? { badge: 'illustrative', source: lectureIllustrativeExample.source } : { badge: 'input' }],
   };
 }
 

@@ -48,12 +48,12 @@ export function ExperimentHeader({ e, update }: { e: Experiment; update: (patch:
         <ProvenanceList items={[{ badge: 'input' }]} />
       </div>
       <div className="mt-3 grid grid-cols-2 gap-3">
-        <div className="col-span-2">
+        <div className="col-span-2 xl:col-span-1">
           <Labelled label={h.name}>
             <TextField value={e.name} onCommit={(name) => update({ name })} />
           </Labelled>
         </div>
-        <div className="col-span-2">
+        <div className="col-span-2 xl:col-span-1">
           <Labelled label={h.steel}>
             <TextField value={e.steel} onCommit={(steel) => update({ steel })} placeholder={h.steelHint.replace(/[⁦⁩]/g, '')} />
           </Labelled>
