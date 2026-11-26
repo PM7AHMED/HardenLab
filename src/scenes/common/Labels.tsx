@@ -74,11 +74,11 @@ export function Label({ id, children, tone = 'plain', className = '' }: { id: st
   return (
     <div
       ref={(el) => registry.setElement(id, el)}
-      dir="rtl"
       data-scene-label={id}
-      className={`absolute start-0 top-0 max-w-[16rem] rounded-md border bg-surface/90 px-1.5 py-0.5 text-xs leading-5 whitespace-nowrap shadow-card backdrop-blur-sm ${toneCls} ${className}`}
+      className={`absolute start-0 top-0 w-max max-w-[18rem] rounded-md border bg-surface/90 px-1.5 py-0.5 text-xs leading-5 shadow-card backdrop-blur-sm ${toneCls} ${className}`}
     >
-      {children}
+      {/* the box itself takes the layer's left-to-right direction, so start-0 is the layer's left edge */}
+      <div dir="rtl">{children}</div>
     </div>
   );
 }

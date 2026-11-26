@@ -35,15 +35,14 @@ import { BENCH_X, keyTime, PHASES, poseAt, timeline, type Phase, type Pose, type
 
 const F = JOMINY_FIXTURE;
 const L = F.barLengthIn;
-const J_PER_BAR = L * 16;
 /** colour of the bar where no reading has been taken yet (steel, not a hardness) */
 const UNMEASURED = '#8f979f';
 /** dull red of hot steel (an emission colour of the drawing, not a hardness) */
 export const GLOW_COLOUR = '#c62d10';
 
 type View = { position: [number, number, number]; target: [number, number, number] };
-const FIXTURE_VIEW: View = { position: [6, 3, 11.8], target: [0, 0.5, 0] };
-const BENCH_VIEW: View = { position: [BENCH_X + 1.2, 3.6, 9.2], target: [BENCH_X, 0.5, 0] };
+const FIXTURE_VIEW: View = { position: [7.4, 3.6, 14.6], target: [0, 0.4, 0] };
+const BENCH_VIEW: View = { position: [BENCH_X + 1.4, 4.8, 11.4], target: [BENCH_X, 0.95, 0] };
 
 const look = (c: CameraControlsImpl | null, v: View, smooth: boolean) => void c?.setLookAt(...v.position, ...v.target, smooth);
 
@@ -52,27 +51,29 @@ const rgb = (hex: string): [number, number, number] => {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 };
 
-function paintColour(tex: SpecimenTextures['colour'], readings: readonly SceneReading[]) {
-  const data = tex.image.data as Uint8Array;
+/** dark scaled surface of hot steel; the red glow is emitted on top of it */
+const HOT = '#3b3634';
+
+/**
+ * Both textures along the bar in one pass: the base colour (steel, the hardness ramp where readings were taken,
+ * dark oxide where the bar is still hot) and the glow (dull red emission above the cooling front).
+ */
+function paintBar(t: SpecimenTextures, readings: readonly SceneReading[], quenchT: number | null, schedule: ReturnType<typeof coolingFrontSchedule>) {
+  const colour = t.colour.image.data as Uint8Array;
+  const glow = t.glow.image.data as Uint8Array;
   const bg = rgb(UNMEASURED);
+  const hot = rgb(HOT);
   for (let i = 0; i < TEXELS; i++) {
     const x = ((i + 0.5) / TEXELS) * L;
+    const g = quenchT == null ? 1 : glowAt(schedule, x * 16, quenchT, 1.5);
     const hrc = readings.length > 1 ? hardnessAlongBar(readings, x) : null;
-    const c = hrc == null ? bg : rgb(hardnessColor(hrc));
-    data.set([c[0], c[1], c[2], 255], i * 4);
-  }
-  tex.needsUpdate = true;
-}
-
-function paintGlow(tex: SpecimenTextures['glow'], quenchT: number | null, schedule: ReturnType<typeof coolingFrontSchedule>) {
-  const data = tex.image.data as Uint8Array;
-  for (let i = 0; i < TEXELS; i++) {
-    const J = ((i + 0.5) / TEXELS) * J_PER_BAR;
-    const g = quenchT == null ? 1 : glowAt(schedule, J, quenchT, 1.5);
+    const base = hrc == null ? bg : rgb(hardnessColor(hrc));
+    colour.set([0, 1, 2].map((k) => Math.round(base[k]! + (hot[k]! - base[k]!) * g)).concat(255), i * 4);
     const v = Math.round(255 * g);
-    data.set([v, v, v, 255], i * 4);
+    glow.set([v, v, v, 255], i * 4);
   }
-  tex.needsUpdate = true;
+  t.colour.needsUpdate = true;
+  t.glow.needsUpdate = true;
 }
 
 /** shared, mutable state the label anchors read on every frame */
@@ -112,7 +113,7 @@ function Driver(p: DriverProps) {
   const invalidate = useThree((s) => s.invalidate);
   const schedule = useMemo(coolingFrontSchedule, []);
   const positions = useMemo(() => p.readings.map((r) => r.positionIn), [p.readings]);
-  const last = useRef({ glowT: NaN as number | null, revealed: -1, bench: null as boolean | null, phase: null as Phase | null, colourKey: '' });
+  const last = useRef({ revealed: -1, bench: null as boolean | null, phase: null as Phase | null, colourKey: '' });
 
   useEffect(() => {
     p.invalidateRef.current = invalidate;
@@ -157,13 +158,9 @@ function Driver(p: DriverProps) {
     if (marks) marks.count = pose.revealed;
 
     // textures change only when their inputs change
-    if (pose.quenchT !== last.current.glowT) {
-      paintGlow(p.textures.glow, pose.quenchT, schedule);
-      last.current.glowT = pose.quenchT;
-    }
-    const colourKey = `${pose.revealed}:${p.readings.length}`;
+    const colourKey = `${pose.revealed}:${p.readings.length}:${pose.quenchT}`;
     if (colourKey !== last.current.colourKey) {
-      paintColour(p.textures.colour, p.readings.slice(0, pose.revealed));
+      paintBar(p.textures, p.readings.slice(0, pose.revealed), pose.quenchT, schedule);
       last.current.colourKey = colourKey;
     }
 

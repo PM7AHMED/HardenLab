@@ -61,7 +61,7 @@ export function ExperimentHeader({ e, update }: { e: Experiment; update: (patch:
           {h.title}
         </h2>
         <ProvenanceList items={[{ badge: 'input' }]} />
-        <span className="min-w-0 flex-1 truncate text-xs text-muted group-open:hidden" title={stripIsolates(summaryOf(e))}>
+        <span className="min-w-0 flex-1 text-xs leading-5 break-words text-muted group-open:hidden" title={stripIsolates(summaryOf(e))}>
           {summaryOf(e)}
         </span>
         <span aria-hidden="true" className="ms-auto text-muted transition-transform duration-300 group-open:rotate-180">

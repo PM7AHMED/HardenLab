@@ -16,6 +16,7 @@ import { t } from '../i18n/ar';
 import { digits, formatInchMm, formatQuantity, isolate } from '../i18n/format';
 import type { BarPosition } from '../lib/bar';
 import { lerpSection, type SectionScene } from '../lib/scene';
+import { inchesToMm } from '../lib/units';
 import { hardnessColor, HALF_MARTENSITE_COLOR, RAMP_STOPS } from '../theme/ramp';
 import { Label, LabelLayer, LabelProvider, useLabelRegistry, type LabelRegistry } from './common/Labels';
 import { useOwned } from './common/resources';
@@ -229,6 +230,7 @@ function placeCase(live: CaseLive, refs: CaseRefs, s: SectionScene, sliceK: numb
 function Driver({ cases, lives, refs, faces, reducedRef, controlsRef }: { cases: BarSceneCase[]; lives: Map<string, CaseLive>; refs: Map<string, CaseRefs>; faces: Map<string, BufferGeometry>; reducedRef: { current: boolean }; controlsRef: { current: CameraControlsImpl | null } }) {
   const invalidate = useThree((s) => s.invalidate);
   const clock = useThree((s) => s.clock);
+  const size = useThree((s) => s.size);
   const lastFrame = useRef('');
 
   // a new target: start the morph from what is shown now
@@ -263,14 +265,19 @@ function Driver({ cases, lives, refs, faces, reducedRef, controlsRef }: { cases:
     // frame the largest bar (smoothly unless motion is reduced)
     const Rm = Math.max(...cases.map((c) => c.section.radiusIn), 0.2);
     const span = cases.length > 1 ? Math.abs((lives.get(cases[0]!.key)?.x ?? 0) - (lives.get(cases[1]!.key)?.x ?? 0)) : 0;
-    const key = `${Rm.toFixed(3)}:${span.toFixed(3)}`;
+    const aspect = size.width / Math.max(1, size.height);
+    const key = `${Rm.toFixed(3)}:${span.toFixed(3)}:${aspect.toFixed(2)}`;
     if (key !== lastFrame.current) {
       const first = lastFrame.current === '';
       lastFrame.current = key;
-      const size = Math.max(2 * Rm + 1.6, span + 2 * Rm + 1.4, 3);
-      const d = size * 1.9 + 1.5;
-      const ty = BLOCK_H + Rm * 0.9;
-      void controlsRef.current?.setLookAt(d * 0.42, ty + d * 0.32, d * 0.85, 0, ty, -lengthOf(Rm) * 0.2, !first && !reducedRef.current);
+      // the bars, their stands and the slices in front of them all stay in the frame (fov 32°)
+      const w = span + 3.4 * Rm + 2;
+      const h = 2.6 * Rm + 1.6;
+      const tanHalf = Math.tan((16 * Math.PI) / 180);
+      const d = Math.max(w / 2 / (tanHalf * aspect), h / 2 / tanHalf) * 1.3 + 1.2;
+      const ty = BLOCK_H + Rm * 0.55;
+      const tz = Rm * 0.35;
+      void controlsRef.current?.setLookAt(d * 0.4, ty + d * 0.36, tz + d * 0.84, 0, ty, tz, !first && !reducedRef.current);
     }
     if (busy) invalidate();
   });
@@ -291,9 +298,10 @@ function useCaseAnchors(registry: LabelRegistry, cases: BarSceneCase[], lives: M
         const l = live();
         if (!l || l.shown.ring.rIn == null) return false;
         const R = l.shown.radiusIn;
-        const a = Math.PI * 0.72;
+        // upper right of the ring, away from the four position labels
+        const a = Math.PI * 0.27;
         return !!out.set(l.x + l.shown.ring.rIn * Math.cos(a), BLOCK_H + R + l.shown.ring.rIn * Math.sin(a), 0.01);
-      }, 'start');
+      }, 'end');
       for (const p of ['centre', 'r12', 'r34', 'surface'] as const)
         registry.setAnchor(
           `pt-${c.key}-${p}`,
@@ -356,7 +364,7 @@ export default function BarSectionScene({ cases }: BarSectionSceneProps) {
           <Stage camera={{ position: [3, 3, 7] }}>
             <Controls ref={controlsRef} minPolar={0.4} maxPolar={1.4} />
             <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.001, -2]}>
-              <circleGeometry args={[30, 64]} />
+              <circleGeometry args={[80, 96]} />
               <meshStandardMaterial color={tokens.hairline} roughness={1} metalness={0} />
             </mesh>
             {/* 1 in reference ruler */}
@@ -456,7 +464,7 @@ function CaseLabels({ c }: { c: BarSceneCase }) {
       </Label>
       {c.section.ring.rIn != null && (
         <Label id={`ring-${c.key}`} tone="ring">
-          <span className="num">{isolate('r50 =')} {formatInchMm(c.section.ring.rIn, 2, 1)}</span>
+          <span className="num">{isolate(`r50 = ${digits(c.section.ring.rIn, { digits: 2 })} in (${digits(inchesToMm(c.section.ring.rIn), { digits: 1 })} mm)`)}</span>
         </Label>
       )}
       {c.section.points.map((p) =>
