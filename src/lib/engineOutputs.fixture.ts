@@ -13,6 +13,7 @@ import { curveHalfMartensite, curveHardnessAt, figureCurveInches } from './figur
 import { dcFromDI, diFromDc } from './grossmann';
 import { analyse, coolingRateAt, diFromJominy, hardness50M, jominyChain, jominyFromDI } from './jominy';
 import { selectSteels } from './select';
+import { compositionReceipt } from './receipt';
 
 export function engineOutputs(): unknown[] {
   const falling = { carbon: 0.4, points: Array.from({ length: 32 }, (_, i) => [i + 1, 20 + 40 * Math.exp(-(i + 1) / 8)] as const) };
@@ -36,6 +37,9 @@ export function engineOutputs(): unknown[] {
     barHardness(falling, 0.47, 'water'), barHardness(falling, 3.9, 'oil'), barHardness(falling, 9, 'water'),
     barHardness({ carbon: 0.4, points: [[5, 40], [6, 38]] }, 2, 'water'),
     selectSteels(2, 0.35), selectSteels(-1, 1),
+    ...(['B', 'Co', 'V'] as const).map((el) => compositionReceipt({ composition: { C: 0.4, Mn: 0.8 }, grainSize: 8, present: [el], H: 1 })),
+    compositionReceipt({ composition: { C: 0.4, Mn: 0.8 }, grainSize: 8, present: ['B', 'Co'], H: 0.35 }),
+    compositionReceipt({ composition: { C: 0.5, Mn: 1.4 }, grainSize: 8, H: 0.35 }),
     ...curves.flatMap((c) => [curveHardnessAt(c, 0.3), curveHardnessAt(c, 0), curveHalfMartensite(c, 0.45)]),
     bandCheck(1, 50), bandCheck(0.01, 60),
     fiveSteps({ readings: [1, 2, 3, 4, 6, 8].map((J, i) => ({ positionIn: J / 16, hrc: [59, 54, 50, 46, 40, 35][i]! })), carbonWt: 0.4, quenchKey: '0.35' }),

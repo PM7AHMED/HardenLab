@@ -42,6 +42,11 @@ export const FORMULAS = {
   /** grossmann.ts: heat-conduction model used as a cross-check of Fig 6.6 */
   grossmannModel: () =>
     'DI = Dc x sqrt(Fo_half(H x Dc) / Fo_half(inf)); infinite cylinder, Bi = H x D with H in 1/in (h/2k); centre series with lambda J1(lambda) = Bi J0(lambda), 40 terms; Fo_half: centre at half of (T0 - Tq)',
+  /** method.ts: the Biot number of the conduction model (sources page) */
+  biotNumber: () => 'Bi = H x D ; H in 1/in (H = h/2k), D = bar diameter in in',
+  /** method.ts: the half-temperature criterion of the conduction model (sources page) */
+  halfTemperature: () =>
+    'theta = (T - Tq) / (T0 - Tq) ; the centre is cooled when theta_centre(Bi, Fo) = 1/2, at Fo = Fo_half(Bi) ; DI = Dc x sqrt(Fo_half(H x Dc) / Fo_half(inf))',
   /** grossmann.ts: Dc or DI between two H curves of Fig 6.6 */
   fig66LogH: (curves: readonly number[]) => `interpolation in log10 H between the Figure 6.6 curves H = ${curves.join(' and H = ')}`,
   /** grossmann.ts: DI for an H between two drawn curves, solved as the inverse of the interpolated Dc(DI) */

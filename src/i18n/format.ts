@@ -58,6 +58,17 @@ export function formatComparison(left: number, op: ComparisonOp, right: number, 
   return isolate(`${digits(left, opts)}${u} ${op} ${digits(right, opts)}${u}`);
 }
 
+/** A percentage without a space, with an optional symbol after it: "0.45% C", "1.40% Mn". */
+export function formatPercent(value: number | null | undefined, symbol = '', opts: NumberOptions = {}): string {
+  if (value == null || Number.isNaN(value)) return NO_VALUE;
+  return isolate(`${digits(value, opts)}%${symbol ? ' ' + symbol : ''}`);
+}
+
+/** A symbol against a number as ONE isolated run, e.g. "DI ≥ 0.73 in" (show it inside <Expr>). */
+export function formatSymbolComparison(symbol: string, op: ComparisonOp, value: number, unit = '', opts: NumberOptions = {}): string {
+  return isolate(`${symbol} ${op} ${digits(value, opts)}${unit ? ' ' + unit : ''}`);
+}
+
 /** "± 0.48 HRC" */
 export function formatPlusMinus(value: number, unit: string, opts: NumberOptions = {}): string {
   return isolate(`± ${digits(Math.abs(value), opts)}${unit ? ' ' + unit : ''}`);

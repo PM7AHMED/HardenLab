@@ -26,6 +26,9 @@ export interface AuditEntry {
   location: string;
   printed: number | string;
   expected: number | string | null;
+  /** Arabic display of a printed/expected text that is not a bare number or symbol (the English fields stay for code) */
+  printedAr?: string;
+  expectedAr?: string;
   /** value read from a digitized figure, when one supports the expected value */
   measured?: { value: number; from: string; uncertainty: number };
   reasonAr: string;
@@ -190,7 +193,7 @@ export const audit: readonly AuditEntry[] = [
     printed: 3.7,
     expected: 3.71,
     reasonAr: ar(
-      'يحسب التطبيق المثال بالقيم 0.2200 من الجدول 6.3 للقاعدة، ثم 3.000 للمنغنيز، ثم 3.160 للكروم من الجدول، ثم نحو 1.779 للنيكل من الشكل 6.12 المربوط بالجدول، فيكون الناتج نحو 3.71 in؛ أما الكتاب فيستعمل 3.17 للكروم مع 1.77 للنيكل فيطبع 3.70 in، والفرق أقل من 1%',
+      'يحسب التطبيق المثال بالقيم 0.2200 من الجدول 6.3 للقاعدة، ثم 3.000 للمنغنيز، ثم 3.160 للكروم من الجدول، ثم نحو 1.779 للنيكل من الشكل 6.12 المربوط بالجدول، فيكون الناتج نحو 3.71 in؛ أما الكتاب فيستعمل 3.17 للكروم مع 1.77 للنيكل فيطبع 3.70 in، والفرق أقل من 1%؛ ولو أُخذ للنيكل الرقم المطبوع 1.77 مع قيمة الجدول 3.16 للكروم لكان الناتج نحو 3.69 in',
     ),
   },
   {
@@ -202,6 +205,7 @@ export const audit: readonly AuditEntry[] = [
     location: 'Figure 6.12 Cr line against Table 6.3 Cr column, 0.85-1.00%',
     printed: 'Table 6.3: 2.8360 ; 2.9440 ; 3.0520 ; 3.1600',
     expected: null,
+    printedAr: ar('الجدول 6.3: 2.8360، 2.9440، 3.0520، 3.1600'),
     measured: { value: 2.99, from: 'fig6_12 Cr at 1.00 wt% (2.69, 2.79, 2.89, 2.99 at 0.85-1.00)', uncertainty: 0.018 },
     reasonAr: ar(
       'خط Cr في الشكل 6.12 مستقيم ميله نحو 1.98 لكل 1%، بينما يزيد عمود Cr في الجدول 6.3 بمقدار 2.16 لكل 1%؛ يتجاوز الفرق 5% بين 0.85% إلى 1.00% ويبلغ أقصاه 5.4% عند 1.00%، وهو أكبر خلاف بين الشكل مع الجدول',
@@ -216,6 +220,7 @@ export const audit: readonly AuditEntry[] = [
     location: 'Figure 6.6, H = ∞ line below Dc = 1.5 in',
     printed: 'DI = Dc for H = ∞ (text under the figure)',
     expected: 'DI / Dc = 1',
+    printedAr: ar('النص تحت الشكل: DI = Dc عند H = ∞'),
     measured: { value: 0.948, from: 'fig6_6 H = ∞: DI at Dc = 1.0 in (DI/Dc = 0.95; 0.88 at Dc = 0.5 in)', uncertainty: 0.058 },
     reasonAr: ar(
       'يقول النص إن القطرين متساويان عند H لا نهائية، لكن الخط المرسوم لا يمر بنقطة الأصل بل يبدأ عند Dc = 0.09 in، كما أن المسافة بين 0 إلى 1.0 على محور Dc أقصر بنحو 9% من بقية الفترات؛ لذلك لا تقل نسبة DI إلى Dc عن 0.97 إلا فوق 1.5 in',
@@ -230,6 +235,8 @@ export const audit: readonly AuditEntry[] = [
     location: 'Figure 6.10(a), centre curve between J = 1 and J = 1.4',
     printed: 'D = 0.487 in at J = 1, 0.456 in at J = 1.2',
     expected: 'non-decreasing bar diameter',
+    printedAr: ar('D = 0.487 in عند J = 1، ثم D = 0.456 in عند J = 1.2'),
+    expectedAr: 'قطر لا ينقص مع ازدياد الموضع',
     measured: { value: 0.031, from: 'fig6_10a centre: largest drop of D with increasing J (in)', uncertainty: 0.015 },
     reasonAr: ar(
       'منحنى المركز في الماء ينخفض قليلًا في بدايته قبل أن يرتفع، أي أن قطرين مختلفين يقابلان موضع جوميني نفسه؛ القضيب الأكبر يبرد مركزه أبطأ فلا ينبغي أن ينقص القطر مع زيادة الموضع، والانخفاض نحو 0.03 in وهو أكبر من سُمك خط الرسم. في منحنيي ثلاثة أرباع نصف القطر مع منتصف نصف القطر انخفاض أصغر يبلغ 0.004 in تقريبًا. يستعمل التطبيق الغلاف الرتيب لكل منحنى: تُحذف النقطة التي تناقضها نقطة لاحقة فيبقى الفرع الأبطأ تبريدًا، فلكل قطر جواب واحد',
@@ -244,6 +251,7 @@ export const audit: readonly AuditEntry[] = [
     location: 'Figure 6.8, dashed construction line for 5/32 in',
     printed: 'DI = 1.4 in at 5/32 in (J = 2.5)',
     expected: 'J = 2.5',
+    printedAr: ar('DI = 1.4 in عند 5/32 in، أي J = 2.5'),
     measured: { value: 1.49, from: 'fig6_8 curve at J = 2.5 (dashed line drawn at J = 2.36, DI = 1.45)', uncertainty: 0.059 },
     reasonAr: ar(
       'الخط المتقطع في الشكل مرسوم عند نحو 2.4 من وحدات 1/16 in بدل 2.5، والمنحنى نفسه يعطي نحو 1.49 in عند 2.5 مقابل 1.4 in في النص؛ الفرق ضمن دقة القراءة تقريبًا',
@@ -269,6 +277,8 @@ export const audit: readonly AuditEntry[] = [
     location: 'Figure 6.11 y-axis label and the formula on p.118',
     printed: 'Dc, in ; DI = Dc (base diameter) × FMn × FCr × FNi',
     expected: 'base DI (ideal critical diameter of the base composition)',
+    printedAr: ar('عنوان المحور Dc بوحدة in، ثم المعادلة DI = Dc × FMn × FCr × FNi مع وصف Dc بأنه القطر الأساسي'),
+    expectedAr: 'القطر الأساسي المثالي لتركيب الأساس، لا القطر الحرج في وسط حقيقي',
     reasonAr: ar(
       'المحور الرأسي للشكل 6.11 معنون Dc كما يكتب الكتاب القطر الأساسي بالرمز Dc في معادلة الصفحة 118، مع أن عنوان الشكل مع النص يصفانه بالقطر الأساسي الذي يُضرب في المعاملات لينتج القطر الحرج المثالي؛ المقصود قطر أساسي مثالي لا القطر الحرج في وسط حقيقي',
     ),

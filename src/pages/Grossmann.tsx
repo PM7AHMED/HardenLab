@@ -8,6 +8,7 @@ import { Expr } from '../components/common/Expr';
 import { useMemo, type ReactNode } from 'react';
 import { InchesResult } from '../components/common/Bounded';
 import { LengthField } from '../components/common/LengthField';
+import { MediumPicker } from '../components/common/MediumPicker';
 import { Segmented } from '../components/common/Segmented';
 import { EtchedSections } from '../components/grossmann/EtchedSections';
 import { Fig66Chart } from '../components/grossmann/Fig66Chart';
@@ -17,7 +18,7 @@ import { bookFacts, type BookFact } from '../data/book/bookFacts';
 import { table6_1 } from '../data/book/table6_1';
 import { t } from '../i18n/ar';
 import { formatPlusMinus, formatQuantity, isolate } from '../i18n/format';
-import { quenchChoice, quenchChoices } from '../lib/fiveSteps';
+import { quenchChoice } from '../lib/fiveSteps';
 import { dcFromDI, diFromDc, FIG66_UNCERTAINTY, grossmannCurve } from '../lib/grossmann';
 import { useGrossmannStore, type GrossmannDirection } from '../state/grossmannStore';
 
@@ -26,46 +27,6 @@ const example = fact('example-fig6_6');
 const exampleValue = (what: string) => example.values.find((v) => v.what === what)!.value;
 const EXAMPLE = { Dc: exampleValue('Dc'), H: exampleValue('H'), DI: exampleValue('DI') };
 const exampleKey = table6_1.rows.find((r) => r.H === EXAMPLE.H)!.printedH;
-
-function MediumCards({ value, onChange }: { value: string; onChange: (k: string) => void }) {
-  const s = t.grossmann;
-  return (
-    <section aria-labelledby="t61-title" className="space-y-2">
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <h2 id="t61-title" className="font-semibold">
-          {s.table}
-        </h2>
-        <ProvenanceList items={[{ badge: 'book-table', source: table6_1.source }]} />
-        <span className="text-xs text-muted">{s.tableHint}</span>
-      </div>
-      <div role="radiogroup" aria-labelledby="t61-title" className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
-        {quenchChoices().map((c) => {
-          const on = c.key === value;
-          const ideal = c.row.H === Infinity;
-          return (
-            <button
-              key={c.key}
-              type="button"
-              role="radio"
-              aria-checked={on}
-              aria-disabled={!c.inFigure || undefined}
-              data-h={c.key}
-              onClick={() => c.inFigure && onChange(c.key)}
-              className={`flex min-w-0 flex-col items-start gap-0.5 rounded-xl border p-2.5 text-start transition-[border-color,background-color,box-shadow] duration-300 ${
-                on ? 'border-action bg-action-soft shadow-card' : 'border-hairline bg-surface hover:border-action/60'
-              } ${c.inFigure ? '' : 'cursor-not-allowed opacity-55 hover:border-hairline'} ${ideal ? 'border-dashed' : ''}`}
-            >
-              <Expr className="text-lg leading-6 font-semibold">{isolate(`H = ${c.row.printedH}`)}</Expr>
-              <span className="text-[13px] leading-5 font-medium">{ideal ? s.ideal : c.row.mediumAr}</span>
-              <span className="text-xs leading-5 text-muted">{c.row.stateAr ?? s.noState}</span>
-              {!c.inFigure && <span className="text-[11px] text-warn">{s.outOfFigure}</span>}
-            </button>
-          );
-        })}
-      </div>
-    </section>
-  );
-}
 
 function ResultCard({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   return (
@@ -123,7 +84,7 @@ export function Grossmann() {
         <p className="mt-2 max-w-3xl text-[15px] leading-7 text-muted">{s.lead}</p>
       </header>
 
-      <MediumCards value={choice.key} onChange={setQuench} />
+      <MediumPicker value={choice.key} onChange={setQuench} />
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] xl:items-start">
         <section aria-labelledby="calc-title" className="min-w-0 space-y-4 rounded-2xl border border-hairline bg-surface p-4 shadow-card">

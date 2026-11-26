@@ -107,3 +107,37 @@ export const lectureNotes = [
     textAr: ar('منحنى جوميني ومخطط غروسمان في الصفحة 7 من المحاضرة توضيحيان، والمحاضرة نفسها تصف المنحنى بأنه توضيحي؛ لذلك لا تُستخرج منهما أي قيم'),
   },
 ] as const;
+
+/**
+ * Lecture p.10-11 "Factors Affecting Hardenability": statements on alloying elements the book gives no number for.
+ * Shown on the factors page with the 'lecture' badge; the app computes nothing from them beyond the book's range.
+ */
+export const lectureAlloyingNotes = {
+  manganeseRoute: {
+    id: 'lecture04-mn-route',
+    source: lectureRef('text', 'Factors Affecting Hardenability: Alloying Elements', 10),
+    provenance: 'lecture' as const,
+    fromWt: 0.6,
+    toWt: 1.4,
+    textAr: ar('تذكر المحاضرة أن أرخص طريقة لرفع قابلية التصليد في الفولاذ الكربوني هي زيادة المنغنيز من 0.60% إلى 1.40% بالوزن، فتتحسن قابلية التصليد كثيرًا'),
+  },
+  chromiumMolybdenum: {
+    id: 'lecture04-cr-mo',
+    source: lectureRef('text', 'Factors Affecting Hardenability: Alloying Elements', 10),
+    provenance: 'lecture' as const,
+    textAr: ar('تذكر المحاضرة أن الكروم مع الموليبدنوم فعالان جدًا، وأنهما من أرخص الإضافات لكل وحدة زيادة في قابلية التصليد'),
+  },
+  boronLevel: {
+    id: 'lecture04-boron',
+    source: lectureRef('text', 'Factors Affecting Hardenability: Alloying Elements', 10),
+    provenance: 'lecture' as const,
+    wt: 0.0005,
+    textAr: ar('تذكر المحاضرة أن البورون قد يرفع قابلية التصليد بفاعلية عند تراكيز تبلغ 0.0005% فقط'),
+  },
+  cobalt: {
+    id: 'lecture04-cobalt',
+    source: lectureRef('text', 'Alloying Elements: Special Considerations', 11),
+    provenance: 'lecture' as const,
+    textAr: ar('تذكر المحاضرة أن الكوبالت يميل عمومًا إلى خفض قابلية التصليد، وهذا يوافق الكتاب'),
+  },
+} as const;

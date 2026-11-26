@@ -193,7 +193,8 @@ const figCurve = (el: TableElement) => fig6_12.curves.find((c) => c.key === el)!
 
 export interface FactorResult extends Result {
   element: AlloyElement;
-  wt: number;
+  /** wt% of the element; null for B, Co or V marked present without an amount */
+  wt: number | null;
   method: 'table' | 'anchored-figure' | 'zero' | 'below-table' | 'unity' | null;
   /** raw Figure 6.12 reading, shown beside the anchored value */
   figureRaw?: number;
@@ -208,6 +209,21 @@ const FACT_FOR_UNFACTORED: Record<UnfactoredElement, string> = {
   V: 'vanadium-effect',
 };
 
+/** B, Co, V: the book gives no multiplying factor (only its words), whatever the amount. */
+export function unfactoredFactor(element: UnfactoredElement, wt: number | null = null): FactorResult {
+  const f = fact(FACT_FOR_UNFACTORED[element]);
+  return {
+    ...nullResult('-', [
+      warn('NO_BOOK_FACTOR', `لا يعطي الكتاب معامل ضرب للعنصر ${element}، فلا يُحسب أثره في القطر الحرج المثالي`, { source: f.source }),
+      infoIsolated('NO_BOOK_FACTOR', f.textAr, { source: f.source }),
+    ]),
+    element,
+    wt,
+    auditIds: [],
+    method: null,
+  };
+}
+
 /** Multiplying factor of one alloying element at a content in wt%. */
 export function factor(element: AlloyElement, wt: number): FactorResult {
   const unit = '-';
@@ -219,17 +235,7 @@ export function factor(element: AlloyElement, wt: number): FactorResult {
     const f = fact('S-P-factors-unity');
     return { value: 1, unit, provenance: [{ badge: f.provenance, source: f.source }], warnings: [infoIsolated('BY_DEFINITION', f.textAr, { source: f.source })], ...base, method: 'unity' };
   }
-  if (element === 'B' || element === 'Co' || element === 'V') {
-    const f = fact(FACT_FOR_UNFACTORED[element]);
-    return {
-      ...nullResult(unit, [
-        warn('NO_BOOK_FACTOR', `لا يعطي الكتاب معامل ضرب للعنصر ${element}، فلا يُحسب أثره في القطر الحرج المثالي`, { source: f.source }),
-        infoIsolated('NO_BOOK_FACTOR', f.textAr, { source: f.source }),
-      ]),
-      ...base,
-      method: null,
-    };
-  }
+  if (element === 'B' || element === 'Co' || element === 'V') return unfactoredFactor(element, wt);
 
   const el = element;
   const xs = table6_3.percent;
@@ -341,19 +347,58 @@ export interface DIStep {
   auditIds: string[];
 }
 
+/**
+ * What the book says about the direction of an element without a factor:
+ * B raises hardenability (p.121), so DI >= the partial product; Co lowers it (p.119), so DI <= the partial product;
+ * V raises it only when dissolved, and undissolved vanadium carbide keeps the grain fine (p.120): no direction.
+ */
+export const UNFACTORED_DIRECTION: Record<UnfactoredElement, 'lower' | 'upper' | null> = { B: 'lower', Co: 'upper', V: null };
+
+/** the book facts behind each element's direction (shown with the partial product) */
+export const UNFACTORED_FACTS: Record<UnfactoredElement, readonly string[]> = {
+  B: ['boron-effect'],
+  Co: ['cobalt-lowers-hardenability'],
+  V: ['undissolved-carbide', 'vanadium-effect'],
+};
+
+export interface PartialProduct {
+  /** base DI x the factors that exist */
+  value: number;
+  excluded: AlloyElement[];
+  /** 'lower': DI >= value (B only); 'upper': DI <= value (Co only); null: no direction (V, or B with Co) */
+  direction: 'lower' | 'upper' | null;
+  /** the book's words for each excluded element */
+  provenance: ProvenanceItem[];
+}
+
 export interface IdealDiameterResult extends Result {
   steps: DIStep[];
   /** product of the factors that do exist, when an element without a book factor (B, Co, V) is present */
-  partial?: { value: number; excluded: AlloyElement[] };
+  partial?: PartialProduct;
 }
 
-/** DI = base DI x product of the factors, with every step (value, source, audit flag). */
-export function idealDiameter(composition: Composition, grainSize: number): IdealDiameterResult {
+/** direction of the partial product for the excluded elements (all must agree; V has none) */
+export function partialDirection(excluded: readonly UnfactoredElement[]): 'lower' | 'upper' | null {
+  const dirs = new Set(excluded.map((e) => UNFACTORED_DIRECTION[e]));
+  if (dirs.size !== 1) return null;
+  return [...dirs][0]!;
+}
+
+/**
+ * DI = base DI x product of the factors, with every step (value, source, audit flag).
+ * `present` lists B, Co or V marked present without an amount (the book gives them no factor in any case).
+ */
+export function idealDiameter(composition: Composition, grainSize: number, present: readonly UnfactoredElement[] = []): IdealDiameterResult {
   const unit = 'in';
   const b = baseDI(composition.C, grainSize);
   const steps: DIStep[] = [{ key: 'base', result: b, auditIds: b.warnings.flatMap((w) => (w.auditId ? [w.auditId] : [])) }];
   for (const el of ALLOY_ELEMENTS) {
     const wt = composition[el];
+    if ((el === 'B' || el === 'Co' || el === 'V') && present.includes(el) && !(wt !== undefined && wt > 0)) {
+      const f = unfactoredFactor(el);
+      steps.push({ key: el, result: f, auditIds: [] });
+      continue;
+    }
     if (wt === undefined) continue;
     if (wt === 0 && el !== 'S' && el !== 'P') continue;
     const f = factor(el, wt);
@@ -371,6 +416,37 @@ export function idealDiameter(composition: Composition, grainSize: number): Idea
   }
   const excluded = missing.map((s) => s.key).filter((k): k is AlloyElement => k !== 'base');
   const onlyUnfactored = b.value != null && missing.every((s) => s.key === 'B' || s.key === 'Co' || s.key === 'V');
-  const partial = onlyUnfactored ? { value: steps.filter((s) => s.result.value != null).reduce((acc, s) => acc * s.result.value!, 1), excluded } : undefined;
+  let partial: PartialProduct | undefined;
+  if (onlyUnfactored) {
+    const ex = excluded as UnfactoredElement[];
+    partial = {
+      value: steps.filter((s) => s.result.value != null).reduce((acc, s) => acc * s.result.value!, 1),
+      excluded,
+      direction: partialDirection(ex),
+      provenance: ex.flatMap((e) => UNFACTORED_FACTS[e].map((id) => ({ badge: fact(id).provenance, source: fact(id).source }))),
+    };
+  }
   return { value: null, unit, provenance, warnings, steps, ...(partial ? { partial } : {}) };
+}
+
+/* ------------------------------------------------------------------ */
+/* curves for the factors page                                        */
+/* ------------------------------------------------------------------ */
+
+/** base DI against carbon for one grain size, sampled where the book covers it (Table 6.3 or Figure 6.11) */
+export function baseDICurve(grainSize: number, step = 0.01): { C: number; DI: number }[] {
+  const out: { C: number; DI: number }[] = [];
+  for (let i = 0; i <= Math.round(1 / step); i++) {
+    const C = Number((i * step).toFixed(6));
+    const r = baseDI(C, grainSize);
+    if (r.value != null) out.push({ C, DI: r.value });
+  }
+  return out;
+}
+
+/** wt% range the book covers for an element: Table 6.3 up to its last row, then the drawn Figure 6.12 line */
+export function bookRange(el: TableElement): { tableEnd: number; figureEnd: number; end: number } {
+  const t = tableEnd(el);
+  const f = figureEnd(el);
+  return { tableEnd: t, figureEnd: f, end: Math.max(t, f) };
 }

@@ -22,6 +22,8 @@ const SAMPLES: { [K in FormulaId]: Parameters<(typeof FORMULAS)[K]>[] } = {
   idealDiameterProduct: [[['Mn', 'Cr']], [[]]],
   halfMartensiteOnCurve: [[45]],
   grossmannModel: [[]],
+  biotNumber: [[]],
+  halfTemperature: [[]],
   fig66LogH: [[[0.2, 0.35]], [[2, Infinity]]],
   fig66Inverse: [[]],
   barVerdict: [[]],

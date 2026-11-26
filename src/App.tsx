@@ -10,6 +10,9 @@ const Jominy = lazy(() => import('./pages/Jominy').then((m) => ({ default: m.Jom
 const Report = lazy(() => import('./pages/Report').then((m) => ({ default: m.Report })));
 const Bar = lazy(() => import('./pages/Bar').then((m) => ({ default: m.Bar })));
 const Grossmann = lazy(() => import('./pages/Grossmann').then((m) => ({ default: m.Grossmann })));
+const Composition = lazy(() => import('./pages/Composition').then((m) => ({ default: m.Composition })));
+const Factors = lazy(() => import('./pages/Factors').then((m) => ({ default: m.Factors })));
+const Select = lazy(() => import('./pages/Select').then((m) => ({ default: m.Select })));
 
 function Page() {
   const page = useNavStore((s) => s.page);
@@ -22,6 +25,12 @@ function Page() {
       return <Bar />;
     case 'grossmann':
       return <Grossmann />;
+    case 'composition':
+      return <Composition />;
+    case 'factors':
+      return <Factors />;
+    case 'select':
+      return <Select />;
     case 'report':
       return <Report />;
     case 'sources':
