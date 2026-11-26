@@ -83,7 +83,7 @@ export function ReadingsEntry({ readings, steps, onChange }: { readings: Reading
   const unitLabel = unit === 'mm' ? t.jominy.readings.unitMm : t.jominy.readings.unitJ;
 
   return (
-    <section aria-labelledby={`${uid}-t`} data-readings-card className="rounded-2xl border border-hairline bg-surface p-4 shadow-card xl:flex xl:min-h-0 xl:flex-col">
+    <section aria-labelledby={`${uid}-t`} data-readings-card className="rounded-2xl border border-hairline bg-surface p-4 shadow-card xl:flex xl:min-h-0 xl:flex-1 xl:flex-col xl:px-4 xl:py-3">
       <div className="xl:shrink-0">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id={`${uid}-t`} className="font-semibold">
@@ -107,7 +107,7 @@ export function ReadingsEntry({ readings, steps, onChange }: { readings: Reading
         </div>
       </div>
 
-      <label className="mt-3 flex items-center gap-2 text-sm">
+      <label className="mt-3 flex items-center gap-2 text-sm xl:mt-2">
         <input
           type="checkbox"
           checked={halfStep}
@@ -118,12 +118,12 @@ export function ReadingsEntry({ readings, steps, onChange }: { readings: Reading
           className="size-4 accent-[var(--action)]"
         />
         <span>{t.jominy.readings.halfStep}</span>
-        <ProvenanceList items={readingStepProvenance} />
+        <ProvenanceList items={readingStepProvenance} compact />
       </label>
 
       {/* fast entry */}
       <form
-        className="mt-3 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-2"
+        className="mt-3 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-2 xl:mt-2"
         onSubmit={(e) => {
           e.preventDefault();
           add();
@@ -172,9 +172,13 @@ export function ReadingsEntry({ readings, steps, onChange }: { readings: Reading
           {error}
         </p>
       )}
-      <p id={`${uid}-hint`} className="mt-2 text-xs leading-5 text-muted">
-        {t.jominy.readings.hint}
-      </p>
+      {/* how to type and paste: one line, opened on demand (keeps the room for the readings list) */}
+      <details className="group mt-2 text-xs leading-5 text-muted">
+        <summary className="cursor-pointer transition-colors duration-300 hover:text-ink">{t.jominy.readings.hintToggle}</summary>
+        <p id={`${uid}-hint`} className="mt-1">
+          {t.jominy.readings.hint}
+        </p>
+      </details>
       {pasteNote && (
         <p role="status" className="mt-1 text-xs text-action">
           {pasteNote}
@@ -196,7 +200,7 @@ export function ReadingsEntry({ readings, steps, onChange }: { readings: Reading
       {sorted.length === 0 ? (
         <p className="mt-4 text-sm text-muted">{t.jominy.readings.empty}</p>
       ) : (
-        <div data-readings-list className="mt-3 max-h-[28rem] overflow-auto xl:max-h-none xl:min-h-[11rem] xl:flex-1">
+        <div data-readings-list className="mt-3 max-h-[28rem] overflow-auto xl:max-h-none xl:min-h-0 xl:flex-1">
           <table className="w-full border-collapse text-sm">
             <thead className="sticky top-0 bg-surface text-xs text-muted">
               <tr className="border-b border-hairline">

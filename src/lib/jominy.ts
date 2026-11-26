@@ -7,7 +7,7 @@ import { fig6_10a, fig6_10aCoolingRateScale } from '../data/book/fig6_10a';
 import { fig6_8 } from '../data/book/fig6_8';
 import { table6_1 } from '../data/book/table6_1';
 import { halfMartensiteHardness, jominyCoolingRates } from '../data/lecture/lecture04';
-import { dcFromDI, type GrossmannResult } from './grossmann';
+import { dcFromDI, dcFromDIChart, type GrossmannResult } from './grossmann';
 import { lookupTable, lookupX, lookupY } from './interp';
 import { ar } from './arabicText';
 import { FORMULAS } from './formulas';
@@ -51,7 +51,7 @@ export function hardness50M(C: number): Result {
       value: L.value,
       unit,
       provenance: prov,
-      warnings: [info('SECONDARY_SOURCE', 'الكتاب لا يعطي هذه القيمة فأُخذت من جدول المحاضرة 04 الذي تصفه بأنه قيم من ASTM A255', { source: halfMartensiteHardness.source })],
+      warnings: [info('SECONDARY_SOURCE', 'الكتاب لا يعطي هذه القيمة، فأُخذت من جدول المحاضرة 04 (قيم مختارة من ASTM A255)', { source: halfMartensiteHardness.source })],
     };
   }
   const h0 = LECTURE_ROWS[LECTURE_ROWS.length - 1]!.hrc;
@@ -87,9 +87,15 @@ export interface J50Result extends Result {
   hardness50M: Result;
   /** the two readings the crossing was interpolated between */
   between?: [{ J: number; hrc: number }, { J: number; hrc: number }];
+  /**
+   * when those two readings are more than 1/16 in apart: J50 is known only to +/- half their gap
+   * (wider spacing far from the quenched end is normal practice, so this is precision, not a warning)
+   */
+  precision?: { plusMinus: number; between: [number, number] };
 }
 
-const SPACING_TOLERANCE = 0.02; // sixteenths
+/** readings further apart than this (1/16 in) give J50 a stated precision */
+const PRECISION_GAP = 1;
 
 export function analyse(readings: readonly JominyReading[], C: number, unit: PositionUnit = 'sixteenths'): J50Result {
   const toJ = (p: number) => (unit === 'mm' ? inchesToSixteenths(mmToInches(p)) : p);
@@ -110,9 +116,6 @@ export function analyse(readings: readonly JominyReading[], C: number, unit: Pos
         warn('READING_RISE', `ترتفع الصلادة بمقدار ${fmt(b.hrc - a.hrc, 1)} HRC من J = ${fmt(a.J, 2)} إلى J = ${fmt(b.J, 2)}؛ تحقق من القراءة`, { at: [b.J] }),
       );
   }
-  const gaps = pts.slice(1).map((p, i) => p.J - pts[i]!.J);
-  if (gaps.length > 1 && Math.max(...gaps) - Math.min(...gaps) > SPACING_TOLERANCE)
-    warnings.push(info('UNEVEN_SPACING', `المسافات بين القراءات غير متساوية (من ${fmt(Math.min(...gaps), 2)} إلى ${fmt(Math.max(...gaps), 2)} من وحدات 1/16 in)`));
 
   const base = { unit: '1/16 in', readings: pts, hardness50M: h50 };
   if (h50.value == null || pts.length === 0)
@@ -130,6 +133,17 @@ export function analyse(readings: readonly JominyReading[], C: number, unit: Pos
     const b = pts[i + 1]!;
     if (a.hrc >= target && b.hrc < target) {
       const J = a.J + ((a.hrc - target) / (a.hrc - b.hrc)) * (b.J - a.J);
+      const gap = b.J - a.J;
+      if (gap > PRECISION_GAP + 1e-9)
+        return {
+          value: J,
+          provenance: [...prov, { badge: 'computed', formula: FORMULAS.j50Precision() }],
+          warnings: w,
+          ...base,
+          relation: '=',
+          between: [a, b],
+          precision: { plusMinus: gap / 2, between: [a.J, b.J] },
+        };
       return { value: J, provenance: prov, warnings: w, ...base, relation: '=', between: [a, b] };
     }
   }
@@ -249,11 +263,28 @@ function propagate(r: Result, f: (x: number) => Result): Result {
 
 const OIL_WATER = /oil|water|brine/i;
 
+const precisionProv: ProvenanceItem = { badge: 'computed', formula: FORMULAS.j50Precision() };
+
+/** DI read at J50 - u and J50 + u (Figure 6.8) when J50 carries a precision; omitted if either end is off the curve. */
+function withRange(di: Result, j50: J50Result): Result {
+  if (di.value == null || j50.value == null || !j50.precision) return di;
+  const u = j50.precision.plusMinus;
+  const lo = diFromJominy(j50.value - u).value;
+  const hi = diFromJominy(j50.value + u).value;
+  return lo != null && hi != null ? { ...di, range: [lo, hi], provenance: [...di.provenance, precisionProv] } : di;
+}
+
 export function jominyChain(readings: readonly JominyReading[], C: number, H: number | null, unit: PositionUnit = 'sixteenths'): JominyChain {
   const j50 = analyse(readings, C, unit);
-  const di = propagate(j50, diFromJominy);
+  const di = withRange(propagate(j50, diFromJominy), j50);
   const dcAt = (h: number): GrossmannResult => {
-    if (di.value != null) return dcFromDI(di.value, h);
+    if (di.value != null) {
+      const dc = dcFromDI(di.value, h);
+      if (!di.range || dc.value == null) return dc;
+      const lo = dcFromDIChart(di.range[0], h);
+      const hi = dcFromDIChart(di.range[1], h);
+      return lo != null && hi != null ? { ...dc, range: [lo, hi], provenance: [...dc.provenance, precisionProv] } : dc;
+    }
     const r = propagate(di, (x) => dcFromDI(x, h));
     return { ...r, H: h, crossCheck: { model: null, difference: null, provenance: { badge: 'computed', formula: FORMULAS.notEvaluatedForBound() } }, curvesUsed: [] };
   };

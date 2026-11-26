@@ -27,7 +27,6 @@ export type WarningCode =
   | 'LOW_CONFIDENCE' // depends on Jominy positions above 20 on Fig 6.10
   | 'READING_RISE'
   | 'HRC_OUT_OF_RANGE'
-  | 'UNEVEN_SPACING'
   | 'FEW_READINGS'
   | 'DUPLICATE_POSITION'
   | 'DEEP_HARDENING'
@@ -61,6 +60,8 @@ export interface Result<T = number> {
   provenance: ProvenanceItem[];
   warnings: EngineWarning[];
   bound?: Bound;
+  /** spread of the value carried from an input's precision (e.g. J50 +/- u): [low, high], same unit */
+  range?: [number, number];
 }
 
 export const warn = (code: WarningCode, messageAr: string, extra: Partial<EngineWarning> = {}): EngineWarning => ({

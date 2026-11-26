@@ -10,6 +10,7 @@ const SAMPLES: { [K in FormulaId]: Parameters<(typeof FORMULAS)[K]>[] } = {
   h50LectureRows: [[]],
   h50BetweenSources: [[58, 0.7, 54, 0.8]],
   j50Crossing: [[45], [41.666]],
+  j50Precision: [[]],
   coolingRateLog: [[]],
   notEvaluatedForBound: [[]],
   baseDIRows: [[['0.50', '0.55'], 6]],

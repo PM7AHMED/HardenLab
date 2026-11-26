@@ -12,10 +12,10 @@ import { digits, formatInchMm, formatNumber, formatQuantity, isolate, NO_VALUE }
 import { lectureIllustrativeExample } from '../../data/lecture/lecture04';
 import { LECTURE_STEPS_SOURCE, quenchChoices, type FiveSteps } from '../../lib/fiveSteps';
 import type { EngineWarning, ProvenanceItem, Result } from '../../lib/result';
-import { sixteenthsToInches } from '../../lib/units';
+import { inchesToMm, sixteenthsToInches } from '../../lib/units';
 import { ProvenanceList } from '../ProvenanceBadge';
 
-const HIDDEN_CODES = new Set(['DEEP_HARDENING', 'SHALLOW_HARDENING', 'FEW_READINGS', 'UNEVEN_SPACING', 'HRC_OUT_OF_RANGE', 'DUPLICATE_POSITION', 'READING_RISE']);
+const HIDDEN_CODES = new Set(['DEEP_HARDENING', 'SHALLOW_HARDENING', 'FEW_READINGS', 'HRC_OUT_OF_RANGE', 'DUPLICATE_POSITION', 'READING_RISE']);
 
 function Notes({ warnings }: { warnings: readonly EngineWarning[] }) {
   const list = warnings.filter((w) => !HIDDEN_CODES.has(w.code));
@@ -64,7 +64,23 @@ const Pending = ({ text }: { text: string }) => <p className="text-sm text-muted
 
 /** A length result in inches: the value, or its bound in words. */
 function Inches({ r }: { r: Result }) {
-  if (r.value != null) return <span className="num">{formatInchMm(r.value, 2, 1)}</span>;
+  if (r.value != null)
+    return (
+      <span className="inline-flex flex-wrap items-baseline gap-x-2">
+        <span className="num">{formatInchMm(r.value, 2, 1)}</span>
+        {r.range && (
+          // the J50 precision carried through the charts: low - high, in inch and mm
+          <span data-range className="text-sm font-normal text-muted">
+            {t.jominy.steps.range}{' '}
+            <Expr>
+              {isolate(
+                `${digits(r.range[0], { digits: 2 })}–${digits(r.range[1], { digits: 2 })} in (${digits(inchesToMm(r.range[0]), { digits: 1 })}–${digits(inchesToMm(r.range[1]), { digits: 1 })} mm)`,
+              )}
+            </Expr>
+          </span>
+        )}
+      </span>
+    );
   if (r.bound?.lower !== undefined)
     return (
       <span>
@@ -150,7 +166,12 @@ export function FiveStepsView({ steps, onChooseH, onOpenBar, illustrative = fals
             <Pending text={s.waiting} />
           ) : status === 'ok' && j50.value != null ? (
             <Value prov={j50.provenance.filter((p) => p.badge === 'computed')}>
-              <Expr>{isolate(`J50 = ${formatPlain(j50.value)}`)}</Expr>{' '}
+              <Expr data-j50>{isolate(j50.precision ? `J50 = ${formatPlain(j50.value)} ± ${formatPlain(j50.precision.plusMinus)}` : `J50 = ${formatPlain(j50.value)}`)}</Expr>{' '}
+              {j50.precision && (
+                <span data-j50-between className="text-sm font-normal">
+                  ({s.between} {isolate(formatPlain(j50.precision.between[0]))} {s.betweenAnd} {isolate(formatPlain(j50.precision.between[1]))})
+                </span>
+              )}{' '}
               <span className="num text-sm font-normal text-muted">{formatInchMm(sixteenthsToInches(j50.value), 3, 2)}</span>
             </Value>
           ) : (

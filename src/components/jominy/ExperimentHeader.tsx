@@ -40,14 +40,14 @@ export function ExperimentHeader({ e, update }: { e: Experiment; update: (patch:
   const uid = useId();
   const h = t.jominy.header;
   return (
-    <section aria-labelledby={`${uid}-t`} className="rounded-2xl border border-hairline bg-surface p-4 shadow-card">
+    <section aria-labelledby={`${uid}-t`} className="rounded-2xl border border-hairline bg-surface p-4 shadow-card xl:px-4 xl:py-3">
       <div className="flex items-center gap-2">
         <h2 id={`${uid}-t`} className="font-semibold">
           {h.title}
         </h2>
         <ProvenanceList items={[{ badge: 'input' }]} />
       </div>
-      <div className="mt-3 grid grid-cols-2 gap-3">
+      <div className="mt-3 grid grid-cols-2 gap-3 xl:mt-2 xl:gap-x-3 xl:gap-y-2">
         <div className="col-span-2 xl:col-span-1">
           <Labelled label={h.name}>
             <TextField value={e.name} onCommit={(name) => update({ name })} />

@@ -47,8 +47,9 @@ describe('analyse Jominy readings', () => {
     const codes = r.warnings.map((w) => w.code);
     expect(codes).toContain('READING_RISE');
     expect(codes).toContain('HRC_OUT_OF_RANGE');
-    expect(codes).toContain('UNEVEN_SPACING');
     expect(codes).toContain('FEW_READINGS');
+    // wider spacing farther from the quenched end is normal practice: never a warning
+    expect(codes.some((c) => (c as string) === 'UNEVEN_SPACING')).toBe(false);
     expect(r.readings).toHaveLength(5);
   });
 });
@@ -102,3 +103,49 @@ describe('few-readings warning', () => {
     expect(run(pts, 0.4).warnings.map((w) => w.code)).not.toContain('FEW_READINGS');
   });
 });
+
+describe('J50 precision (readings more than 1/16 in apart around the crossing)', () => {
+  // the lecture's illustrative example: 0.40% C (43 HRC) crosses between J = 4 (46) and J = 6 (40)
+  const example = [[1, 59], [2, 54], [3, 50], [4, 46], [6, 40], [8, 35]].map(([position, hrc]) => ({ position: position!, hrc: hrc! }));
+
+  it('J50 = 5 +/- 1 between the readings at 4 and 6', async () => {
+    const { analyse: run } = await import('./jominy');
+    const r = run(example, 0.4);
+    expect(r.value).toBeCloseTo(5, 12);
+    expect(r.precision).toEqual({ plusMinus: 1, between: [4, 6] });
+    expect(r.provenance.some((p) => p.formula?.startsWith('J50 ± u'))).toBe(true);
+  });
+
+  it('no precision when the two readings are 1/16 in apart or closer', async () => {
+    const { analyse: run } = await import('./jominy');
+    const even = [[1, 59], [2, 54], [3, 50], [4, 46], [5, 42], [6, 40]].map(([position, hrc]) => ({ position: position!, hrc: hrc! }));
+    const r = run(even, 0.4);
+    expect(r.value).toBeCloseTo(4 + 3 / 4, 12);
+    expect(r.precision).toBeUndefined();
+  });
+
+  it('carried to DI (Fig 6.8 at J50 - u and J50 + u) and to Dc (Fig 6.6) as ranges', async () => {
+    const { jominyChain: chain, diFromJominy: di } = await import('./jominy');
+    const { dcFromDIChart } = await import('./grossmann');
+    const c = chain(example, 0.4, 1.0);
+    expect(c.di.range).toEqual([di(4).value, di(6).value]);
+    expect(c.di.range![0]).toBeLessThan(c.di.value!);
+    expect(c.di.range![1]).toBeGreaterThan(c.di.value!);
+    expect(c.dcChosen!.range).toEqual([dcFromDIChart(c.di.range![0], 1.0), dcFromDIChart(c.di.range![1], 1.0)]);
+    expect(c.dcChosen!.range![0]).toBeLessThan(c.dcChosen!.value!);
+    expect(c.dcChosen!.range![1]).toBeGreaterThan(c.dcChosen!.value!);
+    for (const m of c.dcByMedium) if (m.dc.value != null) expect(m.dc.range, String(m.H)).toBeDefined();
+    // evenly spaced readings: no range anywhere
+    const even = [[1, 59], [2, 54], [3, 50], [4, 46], [5, 42], [6, 40]].map(([position, hrc]) => ({ position: position!, hrc: hrc! }));
+    const e = chain(even, 0.4, 1.0);
+    expect(e.di.range).toBeUndefined();
+    expect(e.dcChosen!.range).toBeUndefined();
+  });
+
+  it('step 2 note: the book gives no value, taken from the lecture table', async () => {
+    const { hardness50M: h } = await import('./jominy');
+    const note = h(0.4).warnings[0]!.messageAr.replace(/[⁦-⁩]/g, '');
+    expect(note).toBe('الكتاب لا يعطي هذه القيمة، فأُخذت من جدول المحاضرة 04 (قيم مختارة من ASTM A255)');
+  });
+});
+

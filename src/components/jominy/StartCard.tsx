@@ -6,6 +6,7 @@ import { lectureIllustrativeExample } from '../../data/lecture/lecture04';
 import { t } from '../../i18n/ar';
 import { isolate } from '../../i18n/format';
 import { LECTURE_STEPS_SOURCE } from '../../lib/fiveSteps';
+import { Icon } from '../Icon';
 import { ProvenanceList } from '../ProvenanceBadge';
 
 export function StartCard({ onTryExample }: { onTryExample: () => void }) {
@@ -52,16 +53,18 @@ export function StartCard({ onTryExample }: { onTryExample: () => void }) {
 /** Shown above an illustrative experiment: what it is, and a one-click remove. */
 export function IllustrativeBanner({ onRemove }: { onRemove: () => void }) {
   return (
-    <div data-illustrative-banner role="note" className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-dashed border-muted/60 bg-paper px-3.5 py-2.5 text-sm">
-      <ProvenanceList items={[{ badge: lectureIllustrativeExample.provenance, source: lectureIllustrativeExample.source, noteAr: lectureIllustrativeExample.descriptionAr }]} />
+    <div data-illustrative-banner role="note" className="flex items-center gap-2 rounded-xl border border-dashed border-muted/60 bg-paper px-3 py-2 text-[13px] leading-5">
+      <ProvenanceList items={[{ badge: lectureIllustrativeExample.provenance, source: lectureIllustrativeExample.source, noteAr: lectureIllustrativeExample.descriptionAr }]} compact />
       <span className="min-w-0 flex-1">{t.jominy.example.banner}</span>
       <button
         type="button"
         data-remove-example
         onClick={onRemove}
-        className="rounded-lg border border-hairline px-3 py-1 text-xs font-semibold text-muted transition-colors duration-300 hover:border-warn hover:text-warn"
+        aria-label={t.jominy.example.remove}
+        title={t.jominy.example.remove}
+        className="grid size-7 shrink-0 place-items-center rounded-lg border border-hairline text-muted transition-colors duration-300 hover:border-warn hover:text-warn"
       >
-        {t.jominy.example.remove}
+        <Icon name="close" className="size-4" />
       </button>
     </div>
   );

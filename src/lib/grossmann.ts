@@ -283,6 +283,13 @@ export function dcFromDI(DI: number, H: number): GrossmannResult {
   return { ...r, H, crossCheck: crossCheck(r.value, dcFromDIModel(DI, H)) };
 }
 
+/** Dc (in) read on Figure 6.6 only (no model cross-check, no messages): for carrying a range through the chart. */
+export function dcFromDIChart(DI: number, H: number): number | null {
+  if (validH(H) || !(DI > 0)) return null;
+  if (H === Infinity) return DI;
+  return chartLookup(H, DI, false).value;
+}
+
 /** Ideal critical diameter DI (in) from the critical diameter Dc (in) in a medium of severity H. */
 export function diFromDc(Dc: number, H: number): GrossmannResult {
   const bad = validH(H);

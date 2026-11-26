@@ -71,7 +71,7 @@ export interface FiveSteps {
   status: ChainStatus;
   /** step 1: the readings, sorted, with their cooling rates */
   readings: ReadingRow[];
-  /** validation warnings that do not point at one reading (few readings, uneven spacing) */
+  /** validation warnings that do not point at one reading (fewer than 6 readings) */
   generalWarnings: EngineWarning[];
   /** step 2 (null until the carbon content is given) */
   h50: Result | null;
@@ -114,7 +114,7 @@ export function fiveSteps({ readings, carbonWt, quenchKey }: FiveStepsInput): Fi
       warnings: all.filter((w) => READING_CODES.has(w.code) && w.at?.some((x) => near(x, J))),
     };
   });
-  const generalWarnings = all.filter((w) => w.code === 'FEW_READINGS' || w.code === 'UNEVEN_SPACING');
+  const generalWarnings = all.filter((w) => w.code === 'FEW_READINGS');
 
   const base = { readings: rows, generalWarnings, quench };
   if (rows.length === 0)

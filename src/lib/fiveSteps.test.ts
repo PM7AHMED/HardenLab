@@ -63,7 +63,7 @@ describe('five steps of lecture 04 p.7', () => {
     expect(s.readings[2]!.warnings.map((w) => w.code)).toEqual(['READING_RISE']);
     expect(s.readings[3]!.warnings.map((w) => w.code).sort()).toEqual(['HRC_OUT_OF_RANGE', 'READING_RISE']);
     expect(s.readings[0]!.warnings).toEqual([]);
-    expect(s.generalWarnings.map((w) => w.code).sort()).toEqual(['FEW_READINGS', 'UNEVEN_SPACING']);
+    expect(s.generalWarnings.map((w) => w.code)).toEqual(['FEW_READINGS']);
   });
 
   it('Table 6.1 choices: air quenches lie outside Fig 6.6, the ideal quench uses DI = Dc', () => {

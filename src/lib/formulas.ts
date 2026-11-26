@@ -14,6 +14,8 @@ export const FORMULAS = {
     `linear between ${h0} HRC at ${cLecture}% C (lecture 04) and ${hBook} HRC at ${cBook}% C (book)`,
   /** jominy.ts: J50 from the student's readings */
   j50Crossing: (targetHrc: number) => `J50 = first crossing of ${fmt(targetHrc, 2)} HRC, linear between neighbouring readings`,
+  /** jominy.ts: precision of J50 when its two readings are more than 1/16 in apart, carried to DI and Dc */
+  j50Precision: () => 'J50 ± u, u = half the gap between the two readings around the crossing; DI and Dc ranges read at J50 - u and J50 + u',
   /** jominy.ts: cooling rate at 700 °C from the top scale of Fig 6.10 */
   coolingRateLog: () => 'linear interpolation in log10(rate) between neighbouring labels of the top scale',
   /** jominy.ts: the model cross-check is skipped when DI is only a bound */

@@ -35,6 +35,10 @@ export const FORMULA_AR: { readonly [K in FormulaId]: Wording } = {
     re: new RegExp(`^J50 = first crossing of ${NUM} HRC, linear between neighbouring readings$`),
     ar: (m) => ar(`الموضع J50 هو أول موضع تهبط عنده الصلادة إلى ${m[1]} HRC، باستكمال خطي بين قراءتين متجاورتين`),
   },
+  j50Precision: {
+    re: /^J50 ± u, u = half the gap between the two readings around the crossing; DI and Dc ranges read at J50 - u and J50 \+ u$/,
+    ar: () => ar('دقة الموضع J50 نصف المسافة بين القراءتين اللتين يقع بينهما، ويُقرأ مدى DI ثم مدى Dc عند طرفي هذا المجال من الأشكال نفسها'),
+  },
   coolingRateLog: {
     re: /^linear interpolation in log10\(rate\) between neighbouring labels of the top scale$/,
     ar: () => ar('استكمال خطي في لوغاريتم معدل التبريد بين علامتين متجاورتين من المقياس العلوي للشكل 6.10'),
