@@ -4,16 +4,20 @@
  *  - no full stop right after a Latin token or a number
  *  - Western digits only
  *  - numbers and Latin tokens wrapped in LTR isolates (U+2066 LRI ... U+2069 PDI)
+ *  - comparison and equation operators (<, >, <=, >=, ≤, ≥, =) only inside an isolate, so an expression
+ *    such as '35.1 HRC < 45 HRC' is one left-to-right unit
  */
 export const LRI = '⁦';
 export const PDI = '⁩';
 
 const LTR_START = /[A-Za-z0-9∞]/;
+/** comparison and equation operators: allowed only inside an LTR isolate ('<=' and '>=' are caught by their first character) */
+const COMPARISON = /[<>≤≥=]/;
 // a run starts with a Latin letter, digit or ∞ and continues through Latin symbols;
 // a space or operator is kept only when another Latin token (or a unit such as °C) follows it;
 // a closing parenthesis stays in the run before a space, Latin text, an Arabic comma or semicolon
 const LTR_RUN =
-  /[A-Za-z0-9∞](?:[A-Za-z0-9∞.%°/×_'″′]|[ ]?[=×+\-–<>≈±/][ ]?(?=[A-Za-z0-9∞(])|[ ](?=[A-Za-z0-9∞(]|°[A-Za-z])|\((?=[A-Za-z0-9∞])|\)(?=[ A-Za-z0-9∞،؛]|$))*/g;
+  /[A-Za-z0-9∞](?:[A-Za-z0-9∞.%°/×_'″′]|[ ]?(?:<=|>=|[=×+\-–<>≤≥≈±/])[ ]?(?=[A-Za-z0-9∞(])|[ ](?=[A-Za-z0-9∞(]|°[A-Za-z])|\((?=[A-Za-z0-9∞])|\)(?=[ A-Za-z0-9∞،؛]|$))*/g;
 
 /** Wrap every Latin/number run of a plain string in LTR isolates. */
 export function ar(text: string): string {
@@ -37,7 +41,7 @@ export function ar(text: string): string {
 }
 
 export interface ArabicTextIssue {
-  rule: 'arabic-indic-digit' | 'unisolated-ltr' | 'waw-before-ltr' | 'full-stop-after-ltr' | 'unbalanced-isolate';
+  rule: 'arabic-indic-digit' | 'unisolated-ltr' | 'waw-before-ltr' | 'full-stop-after-ltr' | 'unbalanced-isolate' | 'comparison-outside-isolate';
   index: number;
   excerpt: string;
 }
@@ -55,6 +59,8 @@ export function checkArabicText(text: string): ArabicTextIssue[] {
       if (depth < 0) issues.push({ rule: 'unbalanced-isolate', index: i, excerpt: excerpt(i) });
     } else if (/[٠-٩۰-۹]/.test(ch)) {
       issues.push({ rule: 'arabic-indic-digit', index: i, excerpt: excerpt(i) });
+    } else if (COMPARISON.test(ch) && depth === 0) {
+      issues.push({ rule: 'comparison-outside-isolate', index: i, excerpt: excerpt(i) });
     } else if (LTR_START.test(ch) && depth === 0) {
       issues.push({ rule: 'unisolated-ltr', index: i, excerpt: excerpt(i) });
     }

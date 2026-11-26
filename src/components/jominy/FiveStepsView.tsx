@@ -5,6 +5,7 @@
  * Deep and shallow hardening are explained in words; J50 is never forced to a number.
  * Pure presentation: every value comes from fiveSteps() in src/lib.
  */
+import { Expr } from '../common/Expr';
 import type { ReactNode } from 'react';
 import { t } from '../../i18n/ar';
 import { digits, formatInchMm, formatNumber, formatQuantity, isolate, NO_VALUE } from '../../i18n/format';
@@ -112,7 +113,7 @@ export function FiveStepsView({ steps, onChooseH, onOpenBar }: FiveStepsViewProp
             <Value prov={[{ badge: 'input' }]}>
               <span className="text-base font-normal">
                 {s.readingsCount} <span className="num font-semibold">{formatNumber(readings.length, { digits: 0 })}</span>، {s.from}{' '}
-                <span className="num">{isolate(`J = ${formatPlain(first.J)}`)}</span> {s.to} <span className="num">{isolate(`J = ${formatPlain(last.J)}`)}</span>
+                <Expr>{isolate(`J = ${formatPlain(first.J)}`)}</Expr> {s.to} <Expr>{isolate(`J = ${formatPlain(last.J)}`)}</Expr>
               </span>
             </Value>
           ) : (
@@ -144,7 +145,7 @@ export function FiveStepsView({ steps, onChooseH, onOpenBar }: FiveStepsViewProp
             <Pending text={s.waiting} />
           ) : status === 'ok' && j50.value != null ? (
             <Value prov={j50.provenance.filter((p) => p.badge === 'computed')}>
-              <span className="num">{isolate(`J50 = ${formatPlain(j50.value)}`)}</span>{' '}
+              <Expr>{isolate(`J50 = ${formatPlain(j50.value)}`)}</Expr>{' '}
               <span className="num text-sm font-normal text-muted">{formatInchMm(sixteenthsToInches(j50.value), 3, 2)}</span>
             </Value>
           ) : (
@@ -153,7 +154,7 @@ export function FiveStepsView({ steps, onChooseH, onOpenBar }: FiveStepsViewProp
               <p>{status === 'deep' ? s.deepBody : s.shallowBody}</p>
               <p className="mt-1 text-muted">
                 {status === 'deep' ? s.farther : s.closer}{' '}
-                <span className="num">{isolate(`J = ${formatPlain(status === 'deep' ? last!.J : first!.J)}`)}</span>
+                <Expr>{isolate(`J = ${formatPlain(status === 'deep' ? last!.J : first!.J)}`)}</Expr>
               </p>
             </div>
           )}
@@ -194,7 +195,7 @@ export function FiveStepsView({ steps, onChooseH, onOpenBar }: FiveStepsViewProp
             </div>
           ) : quench ? (
             <Value prov={quench.provenance}>
-              <span className="num">{isolate(`H = ${quench.key}`)}</span>{' '}
+              <Expr>{isolate(`H = ${quench.key}`)}</Expr>{' '}
               <span className="text-sm font-normal">
                 {quench.row.mediumAr}
                 {quench.row.stateAr ? `، ${quench.row.stateAr}` : ''}
@@ -238,7 +239,7 @@ export function FiveStepsView({ steps, onChooseH, onOpenBar }: FiveStepsViewProp
                 {comparison.map((m) => (
                   <li key={m.H} className="rounded-lg bg-paper px-2.5 py-1.5 text-sm">
                     <div className="text-xs text-muted">
-                      <span className="num">{isolate(`H = ${formatPlain(m.H, 2)}`)}</span> {m.mediumAr}
+                      <Expr>{isolate(`H = ${formatPlain(m.H, 2)}`)}</Expr> {m.mediumAr}
                     </div>
                     <div className="flex flex-wrap items-center gap-x-2">
                       <span className="font-semibold">

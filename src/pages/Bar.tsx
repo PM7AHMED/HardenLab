@@ -5,17 +5,19 @@
  * Compare mode: water against oil, or two diameters. Every number comes from src/lib.
  */
 import { useMemo } from 'react';
-import { BarPanel } from '../components/bar/BarPanel';
+import { BarPanel, PositionsTable } from '../components/bar/BarPanel';
 import { ProfileChart, type ProfileSeries } from '../components/bar/ProfileChart';
 import { SectionLegend } from '../components/bar/CrossSection';
 import { InchesResult } from '../components/common/Bounded';
+import { Expr } from '../components/common/Expr';
 import { LengthField } from '../components/common/LengthField';
 import { Segmented } from '../components/common/Segmented';
 import { experimentLabel } from '../components/jominy/ExperimentPicker';
 import { Icon } from '../components/Icon';
 import { ProvenanceList } from '../components/ProvenanceBadge';
 import { t } from '../i18n/ar';
-import { formatInchMm, isolate } from '../i18n/format';
+import { digits, formatInchMm, isolate } from '../i18n/format';
+import { inchesToMm } from '../lib/units';
 import { barDiameterRange, barHardness, throughHardenedLimit, type Medium } from '../lib/bar';
 import type { Result } from '../lib/result';
 import { useBarStore, type CompareMode } from '../state/barStore';
@@ -188,8 +190,20 @@ export function Bar() {
     <>
       <span>{c.medium === 'water' ? s.water : s.oil}</span>
       <span className="text-muted">·</span>
-      <span className="num">{isolate(`D = ${formatInchMm(c.D, 3, 1)}`)}</span>
+      <Expr>{isolate(`D = ${digits(c.D, { digits: 3 })} in (${digits(inchesToMm(c.D), { digits: 1 })} mm)`)}</Expr>
     </>
+  );
+
+  const withProfile = results.filter((x) => x.r.value);
+  const positionsCard = withProfile.length > 0 && (
+    <section data-positions-card aria-labelledby="positions-title" className="min-w-0 space-y-4 xl:col-span-2 rounded-2xl border border-hairline bg-surface p-4 shadow-card">
+      <h2 id="positions-title" className="font-semibold">
+        {s.positions}
+      </h2>
+      {withProfile.map((x) => (
+        <PositionsTable key={x.key} profile={x.r.value!} figProv={x.r.provenance.find((p) => p.badge === 'book-figure')!} caption={caseTitle(x)} />
+      ))}
+    </section>
   );
 
   const series: ProfileSeries[] = results
@@ -300,6 +314,7 @@ export function Bar() {
               <ProfileChart series={series} />
             </section>
           )}
+          {positionsCard}
         </div>
       ) : (
         <div className="space-y-5">
@@ -315,6 +330,7 @@ export function Bar() {
               <ProfileChart series={series} />
             </section>
           )}
+          {positionsCard}
         </div>
       )}
     </div>

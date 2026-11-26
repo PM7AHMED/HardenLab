@@ -93,7 +93,8 @@ function PopoverBody({ item }: { item: ProvenanceItem }) {
   );
 }
 
-export function ProvenanceBadge({ item }: { item: ProvenanceItem }) {
+/** `compact`: a small coloured dot instead of the pill (dense tables); same label, same popover */
+export function ProvenanceBadge({ item, compact = false }: { item: ProvenanceItem; compact?: boolean }) {
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<{ top: number; start: number; width: number } | null>(null);
   const btn = useRef<HTMLButtonElement>(null);
@@ -161,11 +162,16 @@ export function ProvenanceBadge({ item }: { item: ProvenanceItem }) {
         aria-label={`${t.provenance.label}: ${label}`}
         data-badge={item.badge}
         onClick={() => setOpen((o) => !o)}
-        className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-1.5 py-px align-middle text-[10.5px] leading-4 font-medium whitespace-nowrap transition-colors duration-300 hover:brightness-95 ${PILL[item.badge]}`}
+        title={compact ? `${label}${item.source ? ` · ${t.provenance.pageShort} ${isolate(String(item.source.printedPage))}` : ''}` : undefined}
+        className={
+          compact
+            ? `grid size-4 shrink-0 place-items-center rounded-full border align-middle transition-[filter,transform] duration-300 hover:scale-110 ${PILL[item.badge]}`
+            : `inline-flex shrink-0 items-center gap-1 rounded-full border px-1.5 py-px align-middle text-[10.5px] leading-4 font-medium whitespace-nowrap transition-colors duration-300 hover:brightness-95 ${PILL[item.badge]}`
+        }
       >
-        <span className={`size-1.5 rounded-full ${DOT[item.badge]}`} aria-hidden="true" />
-        {label}
-        {item.source && (
+        <span className={`${compact ? 'size-2' : 'size-1.5'} rounded-full ${DOT[item.badge]}`} aria-hidden="true" />
+        {!compact && label}
+        {!compact && item.source && (
           <span className="opacity-80">
             {t.provenance.pageShort} <span className="num">{isolate(String(item.source.printedPage))}</span>
           </span>
@@ -191,11 +197,11 @@ export function ProvenanceBadge({ item }: { item: ProvenanceItem }) {
 }
 
 /** All badges of a value, in order. */
-export function ProvenanceList({ items, className = '' }: { items: readonly ProvenanceItem[]; className?: string }) {
+export function ProvenanceList({ items, className = '', compact = false }: { items: readonly ProvenanceItem[]; className?: string; compact?: boolean }) {
   return (
-    <span className={`inline-flex flex-wrap items-center gap-1 ${className}`}>
+    <span className={`inline-flex items-center ${compact ? 'gap-0.5' : 'flex-wrap gap-1'} ${className}`}>
       {items.map((p, i) => (
-        <ProvenanceBadge key={`${p.badge}-${p.source?.id ?? ''}-${i}`} item={p} />
+        <ProvenanceBadge key={`${p.badge}-${p.source?.id ?? ''}-${i}`} item={p} compact={compact} />
       ))}
     </span>
   );

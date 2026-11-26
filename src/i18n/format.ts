@@ -46,6 +46,18 @@ export function formatQuantity(value: number | null | undefined, unit: string, o
   return isolate(unit ? `${digits(value, opts)} ${unit}` : digits(value, opts));
 }
 
+export type ComparisonOp = '<' | '>' | '≤' | '≥' | '=';
+
+/**
+ * A comparison as ONE isolated run, e.g. "35.1 HRC < 45 HRC". The operator never sits outside an isolate,
+ * so the expression keeps its left-to-right order inside Arabic text (checkArabicText enforces this).
+ * Show it inside <Expr> so it never wraps.
+ */
+export function formatComparison(left: number, op: ComparisonOp, right: number, unit = '', opts: NumberOptions = {}): string {
+  const u = unit ? ` ${unit}` : '';
+  return isolate(`${digits(left, opts)}${u} ${op} ${digits(right, opts)}${u}`);
+}
+
 /** "± 0.48 HRC" */
 export function formatPlusMinus(value: number, unit: string, opts: NumberOptions = {}): string {
   return isolate(`± ${digits(Math.abs(value), opts)}${unit ? ' ' + unit : ''}`);

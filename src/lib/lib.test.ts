@@ -1,3 +1,4 @@
+import { formatComparison } from '../i18n/format';
 import { describe, expect, it } from 'vitest';
 import { compareTableToCurve, largestDisagreement } from './agreement';
 import { ar, checkArabicText, LRI, PDI } from './arabicText';
@@ -53,5 +54,21 @@ describe('Arabic text rules', () => {
     expect(rules(ar('القيمة 5.'))).toContain('full-stop-after-ltr');
     expect(rules(ar('القيمة 5 تقريبًا.'))).toEqual([]);
     expect(rules(`${LRI}5`)).toContain('unbalanced-isolate');
+  });
+  it('comparison and equation operators only inside one isolate', () => {
+    const rules = (s: string) => checkArabicText(s).map((i) => i.rule);
+    // the reported bug: two isolated quantities with the operator between them
+    expect(rules(`المركز ${LRI}35.1 HRC${PDI} < ${LRI}45 HRC${PDI}`)).toContain('comparison-outside-isolate');
+    for (const op of ['<', '>', '<=', '>=', '≤', '≥', '='])
+      expect(rules(`القيمة ${LRI}a${PDI} ${op} ${LRI}b${PDI}`), op).toContain('comparison-outside-isolate');
+    expect(rules(`المركز ${LRI}35.1 HRC < 45 HRC${PDI}`)).toEqual([]);
+    // ar() keeps a whole comparison in one isolate
+    for (const op of ['<', '>', '<=', '>=', '≤', '≥', '='])
+      expect(ar(`صلادة المركز 35.1 HRC ${op} 45 HRC تقريبًا`), op).toBe(`صلادة المركز ${LRI}35.1 HRC ${op} 45 HRC${PDI} تقريبًا`);
+  });
+  it('formatComparison is one isolated run', () => {
+    const c = formatComparison(35.08, '<', 45, 'HRC', { digits: 1 });
+    expect(c).toBe(`${LRI}35.1 HRC < 45 HRC${PDI}`);
+    expect(checkArabicText(`صلادة المركز ${c}`)).toEqual([]);
   });
 });

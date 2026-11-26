@@ -7,7 +7,7 @@
  */
 import { useId, type CSSProperties } from 'react';
 import { t } from '../../i18n/ar';
-import { digits } from '../../i18n/format';
+import { digits, isolate } from '../../i18n/format';
 import type { BarProfile } from '../../lib/bar';
 import { radialSamples, sectionRing } from '../../lib/barSection';
 import { hardnessColor, HALF_MARTENSITE_COLOR, RAMP_STOPS } from '../../theme/ramp';
@@ -31,7 +31,7 @@ function LabelChip({ text, y, fontSize, fill, weight = 400 }: { text: string; y:
     <g data-label-chip>
       <rect x={-w / 2} y={y - fontSize * 0.82 - 2.5} width={w} height={h} rx="3" fill="var(--surface)" fillOpacity="0.9" stroke="var(--hairline)" strokeWidth="0.8" />
       <text y={y} textAnchor="middle" fontSize={fontSize} className="num" fill={fill} fontWeight={weight}>
-        {text}
+        {isolate(text)}
       </text>
     </g>
   );

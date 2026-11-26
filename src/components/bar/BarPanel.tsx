@@ -4,11 +4,13 @@
  */
 import type { ReactNode } from 'react';
 import { t } from '../../i18n/ar';
-import { digits, formatInchMm, formatPlusMinus, formatQuantity, isolate, NO_VALUE } from '../../i18n/format';
+import { digits, formatComparison, formatInchMm, formatQuantity, isolate, NO_VALUE } from '../../i18n/format';
+import { LRI, PDI } from '../../lib/arabicText';
 import type { BarPoint, BarProfile } from '../../lib/bar';
 import { barVerdict } from '../../lib/barSection';
 import { FORMULAS } from '../../lib/formulas';
 import type { EngineWarning, ProvenanceItem, Result } from '../../lib/result';
+import { Expr } from '../common/Expr';
 import { ProvenanceList } from '../ProvenanceBadge';
 import { CrossSection } from './CrossSection';
 
@@ -50,8 +52,9 @@ function Verdict({ profile }: { profile: BarProfile }) {
       {v.through != null && h50 != null && centre.hardness != null && (
         <p className="mt-1 text-sm leading-6">
           {v.through ? s.throughBody : s.notThroughBody}:{' '}
-          <span className="num">{formatQuantity(centre.hardness, 'HRC', { digits: 1 })}</span> {v.through ? '≥' : '<'}{' '}
-          <span className="num">{formatQuantity(h50, 'HRC', { digits: 1 })}</span>
+          <Expr className="font-semibold" data-comparison>
+            {formatComparison(centre.hardness, v.through ? '≥' : '<', h50, 'HRC', { digits: 1 })}
+          </Expr>
         </p>
       )}
       {v.depthIn != null && (
@@ -72,67 +75,81 @@ function Verdict({ profile }: { profile: BarProfile }) {
 function JCell({ p }: { p: BarPoint }) {
   if (p.J != null)
     return (
-      <span className="num">
-        {isolate(`J = ${digits(p.J, { digits: 1 })}`)} <span className="text-[11px] text-muted">{formatPlusMinus(p.JUncertainty, '', { digits: 1 })}</span>
+      <span className="whitespace-nowrap">
+        {/* "J = 3.4 ± 0.1" is one expression: one isolate, the uncertainty muted inside it */}
+        <Expr data-j-expr>
+          {LRI}
+          {`J = ${digits(p.J, { digits: 1 })} `}
+          <span className="text-[11px] text-muted">{`± ${digits(p.JUncertainty, { digits: 1 })}`}</span>
+          {PDI}
+        </Expr>
+        {p.lowConfidence && <span className="ms-1.5 text-[11px] text-warn">{t.bar.lowConfidence}</span>}
       </span>
     );
   if (p.JBound?.upper !== undefined)
     return (
-      <span className="text-xs">
-        {t.bar.jBelow} <span className="num">{isolate(`J = ${digits(p.JBound.upper, { digits: 1 })}`)}</span>
+      <span className="text-xs whitespace-nowrap">
+        {t.bar.jBelow} <Expr>{isolate(`J = ${digits(p.JBound.upper, { digits: 1 })}`)}</Expr>
       </span>
     );
   if (p.JBound?.lower !== undefined)
     return (
-      <span className="text-xs">
-        {t.bar.jAbove} <span className="num">{isolate(`J = ${digits(p.JBound.lower, { digits: 1 })}`)}</span>
+      <span className="text-xs whitespace-nowrap">
+        {t.bar.jAbove} <Expr>{isolate(`J = ${digits(p.JBound.lower, { digits: 1 })}`)}</Expr>
       </span>
     );
   return <span className="text-muted">{NO_VALUE}</span>;
 }
 
-export function PositionsTable({ profile, figProv }: { profile: BarProfile; figProv: ProvenanceItem }) {
+/** The four Fig 6.10 positions of one bar: one line per position, badges as compact dots. */
+export function PositionsTable({ profile, figProv, caption }: { profile: BarProfile; figProv: ProvenanceItem; caption: ReactNode }) {
   const s = t.bar;
   const eq: ProvenanceItem = { badge: 'computed', formula: FORMULAS.barEquivalent() };
+  const conv: ProvenanceItem = { badge: 'computed', formula: FORMULAS.unitConversion() };
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[22rem] text-sm">
-        <caption className="mb-1 text-start text-xs font-semibold text-muted">{s.positions}</caption>
-        <thead>
-          <tr className="border-b border-hairline text-xs text-muted">
-            <th className="py-1.5 pe-2 text-start font-medium">{s.position}</th>
-            <th className="py-1.5 pe-2 text-start font-medium">{s.radius}</th>
-            <th className="py-1.5 pe-2 text-start font-medium">{s.equivalentJ}</th>
-            <th className="py-1.5 text-start font-medium">{s.hardness}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {profile.points.map((p) => (
-            <tr key={p.position} data-position={p.position} className="border-b border-hairline/70 align-top last:border-b-0">
-              <td className="py-1.5 pe-2 whitespace-nowrap">{s.posLong[p.position]}</td>
-              <td className="num py-1.5 pe-2 text-xs whitespace-nowrap">{formatInchMm(p.rIn, 3, 1)}</td>
-              <td className="py-1.5 pe-2 whitespace-nowrap">
+    <table className="w-full text-sm" data-positions-table>
+      <caption className="mb-1.5 text-start text-xs font-semibold text-muted">
+        <span className="inline-flex flex-wrap items-center gap-x-2">{caption}</span>
+      </caption>
+      <thead>
+        <tr className="border-b border-hairline text-xs text-muted">
+          <th scope="col" className="py-1.5 pe-4 text-start font-medium">{s.position}</th>
+          <th scope="col" className="py-1.5 pe-4 text-start font-medium">{s.radius}</th>
+          <th scope="col" className="py-1.5 pe-4 text-start font-medium">{s.equivalentJ}</th>
+          <th scope="col" className="py-1.5 text-start font-medium">{s.hardness}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {profile.points.map((p) => (
+          <tr key={p.position} data-position={p.position} className="border-b border-hairline/70 last:border-b-0">
+            <td className="py-1.5 pe-4 whitespace-nowrap">{s.posLong[p.position]}</td>
+            <td className="py-1.5 pe-4 whitespace-nowrap">
+              <span className="inline-flex items-center gap-1.5">
+                <Expr className="text-xs">{formatInchMm(p.rIn, 3, 1)}</Expr>
+                <ProvenanceList items={[conv]} compact />
+              </span>
+            </td>
+            <td className="py-1.5 pe-4 whitespace-nowrap">
+              <span className="inline-flex items-center gap-1.5">
                 <JCell p={p} />
-                {p.lowConfidence && <div className="text-[11px] text-warn">{s.lowConfidence}</div>}
-              </td>
-              <td className="py-1.5">
-                <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
-                  <span className="num font-semibold" data-hrc={p.hardness ?? ''}>
-                    {p.hardness != null ? formatQuantity(p.hardness, 'HRC', { digits: 1 }) : NO_VALUE}
-                  </span>
-                  {p.hardnessRange && (
-                    <span className="num text-[11px] text-muted">
-                      {isolate(`${digits(p.hardnessRange[0], { digits: 1 })}–${digits(p.hardnessRange[1], { digits: 1 })}`)}
-                    </span>
-                  )}
-                  <ProvenanceList items={[figProv, eq]} />
-                </span>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+                <ProvenanceList items={[figProv]} compact />
+              </span>
+            </td>
+            <td className="py-1.5 whitespace-nowrap">
+              <span className="inline-flex items-center gap-1.5">
+                <Expr className="font-semibold" data-hrc={p.hardness ?? ''}>
+                  {p.hardness != null ? formatQuantity(p.hardness, 'HRC', { digits: 1 }) : NO_VALUE}
+                </Expr>
+                {p.hardnessRange && (
+                  <Expr className="text-[11px] text-muted">{isolate(`${digits(p.hardnessRange[0], { digits: 1 })}–${digits(p.hardnessRange[1], { digits: 1 })}`)}</Expr>
+                )}
+                <ProvenanceList items={[eq]} compact />
+              </span>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
 
@@ -148,7 +165,6 @@ export function BarPanel({
   children?: ReactNode;
 }) {
   const profile = result.value;
-  const figProv = result.provenance.find((p) => p.badge === 'book-figure')!;
   return (
     <section className="min-w-0 space-y-3 rounded-2xl border border-hairline bg-surface p-4 shadow-card">
       <h2 className="flex flex-wrap items-center gap-x-2 gap-y-1 font-semibold">{title}</h2>
@@ -158,7 +174,6 @@ export function BarPanel({
             <CrossSection profile={profile} scale={scale} label={`${t.bar.section}: ${t.bar.sectionDesc}`} />
           </div>
           <Verdict profile={profile} />
-          <PositionsTable profile={profile} figProv={figProv} />
           {children}
           <BarNotes warnings={result.warnings} />
         </>

@@ -4,6 +4,7 @@
  * with the current point, the book's worked example, and explanation cards paraphrased from p.111-113.
  * Every number comes from src/lib/grossmann.ts.
  */
+import { Expr } from '../components/common/Expr';
 import { useMemo, type ReactNode } from 'react';
 import { InchesResult } from '../components/common/Bounded';
 import { LengthField } from '../components/common/LengthField';
@@ -54,7 +55,7 @@ function MediumCards({ value, onChange }: { value: string; onChange: (k: string)
                 on ? 'border-action bg-action-soft shadow-card' : 'border-hairline bg-surface hover:border-action/60'
               } ${c.inFigure ? '' : 'cursor-not-allowed opacity-55 hover:border-hairline'} ${ideal ? 'border-dashed' : ''}`}
             >
-              <span className="num text-lg leading-6 font-semibold">{isolate(`H = ${c.row.printedH}`)}</span>
+              <Expr className="text-lg leading-6 font-semibold">{isolate(`H = ${c.row.printedH}`)}</Expr>
               <span className="text-[13px] leading-5 font-medium">{ideal ? s.ideal : c.row.mediumAr}</span>
               <span className="text-xs leading-5 text-muted">{c.row.stateAr ?? s.noState}</span>
               {!c.inFigure && <span className="text-[11px] text-warn">{s.outOfFigure}</span>}
@@ -151,7 +152,7 @@ export function Grossmann() {
           </div>
           <LengthField label={direction === 'DItoDc' ? s.inputDI : s.inputDc} valueIn={valueIn} unit={unit} onCommit={setValue} invalidLabel={t.jominy.header.invalid} />
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-            <span className="num font-semibold">{isolate(`H = ${choice.row.printedH}`)}</span>
+            <Expr className="font-semibold">{isolate(`H = ${choice.row.printedH}`)}</Expr>
             <span>
               {choice.row.H === Infinity ? s.ideal : choice.row.mediumAr}
               {choice.row.stateAr ? `، ${choice.row.stateAr}` : ''}

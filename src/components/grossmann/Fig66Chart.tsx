@@ -8,7 +8,7 @@ import type { CSSProperties, ReactElement } from 'react';
 import { bookFacts } from '../../data/book/bookFacts';
 import { fig6_6, fig6_6Construction } from '../../data/book/fig6_6';
 import { t } from '../../i18n/ar';
-import { digits } from '../../i18n/format';
+import { digits, isolate } from '../../i18n/format';
 import { figureProvenance } from '../../lib/figureCurve';
 import { FORMULAS } from '../../lib/formulas';
 import type { GrossmannCurvePoint } from '../../lib/grossmann';
@@ -29,8 +29,8 @@ const EASE = '450ms cubic-bezier(0.3, 0.7, 0.3, 1)';
 const css = (s: Record<string, string | number>): CSSProperties => s as CSSProperties;
 
 /** 'H =' taken from the figure's own curve labels */
-const hPrefix = fig6_6.curves[0]!.label.split('=')[0]!.trim() + ' =';
-const hinfLabel =fig6_6.curves.find((c) => c.param === Infinity)!.label.replace(/\s/g, '');
+const hPrefix = isolate(fig6_6.curves[0]!.label.split('=')[0]!.trim() + ' =');
+const hinfLabel = isolate(fig6_6.curves.find((c) => c.param === Infinity)!.label.replace(/\s/g, ''));
 const idealFact = bookFacts.find((f) => f.id === 'ideal-quench-DI-equals-Dc')!;
 const examplesFact = bookFacts.find((f) => f.id === 'example-fig6_6')!;
 
@@ -140,7 +140,7 @@ export function Fig66Chart({ H, curve, curvesUsed, point, showExample }: Fig66Ch
                 </text>
               ) : (
                 <text x={M.l + PW - 4} y={sy(end.Dc) - 5} fontSize="10" fill={on ? 'var(--action)' : 'var(--muted)'} fontWeight={on ? 600 : 400} textAnchor="end" className="num" data-label={c.key}>
-                  {c.label}
+                  {isolate(c.label)}
                 </text>
               )}
             </g>
