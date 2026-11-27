@@ -32,7 +32,7 @@ function deepFreeze<T>(o: T): T {
 }
 
 /** caption of Fig 6.9(a): "Jominy curves for a set of 0.45% carbon steels" (p.115) */
-const FIG69_CARBON = 0.45;
+export const FIG69_CARBON = 0.45;
 const captionRef = bookRef('figure', 'Figure 6.9(a)', 115);
 
 export const bookCurves: readonly BookCurve[] = deepFreeze(

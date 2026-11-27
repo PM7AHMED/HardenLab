@@ -5,7 +5,8 @@
 import { table6_2 } from '../data/book/table6_2';
 import { dcFromDI, type GrossmannResult } from './grossmann';
 import { FORMULAS } from './formulas';
-import { fmt, info, nullResult, warn, type EngineWarning, type Result } from './result';
+import { info, nullResult, warn, type EngineWarning, type Result } from './result';
+import { engineAr } from '../i18n/ar';
 
 export interface SteelOption {
   aisi: string;
@@ -26,7 +27,7 @@ export interface SelectionResult extends Result<SteelOption[]> {
 }
 
 export function selectSteels(diameterIn: number, H: number): SelectionResult {
-  if (!(diameterIn > 0)) return { ...nullResult('', [warn('INVALID_INPUT', 'قطر القضيب المطلوب غير صالح')]), evaluated: [] };
+  if (!(diameterIn > 0)) return { ...nullResult('', [warn('INVALID_INPUT', engineAr.invalidDiameter)]), evaluated: [] };
   const evaluated: SteelOption[] = table6_2.rows.map((r) => {
     const dc = dcFromDI(r.averageDI, H);
     let verdict: SteelOption['verdict'] = 'undetermined';
@@ -48,14 +49,14 @@ export function selectSteels(diameterIn: number, H: number): SelectionResult {
     return { ...nullResult('', evaluated[0].dc.warnings), evaluated };
   const meets = evaluated.filter((o) => o.verdict === 'meets').sort((a, b) => a.relativeCost - b.relativeCost || a.averageDI - b.averageDI);
   const warnings: EngineWarning[] = [
-    info('BY_DEFINITION', `القطر الحرج المثالي في الجدول 6.2 متوسط لكل عائلة لفولاذ كربونه ${fmt(table6_2.defaultCarbonBasis, 2)}%، عدا العائلتين 43XX عند 0.4% C مع 92XX عند 0.55% C`, {
+    info('BY_DEFINITION', engineAr.table62Average(table6_2.defaultCarbonBasis, table6_2.rows.filter((r) => r.carbonBasis !== table6_2.defaultCarbonBasis).map((r) => ({ aisi: r.aisi, carbon: r.carbonBasis }))), {
       source: table6_2.source,
     }),
   ];
   const undetermined = evaluated.filter((o) => o.verdict === 'undetermined');
   if (undetermined.length > 0)
     warnings.push(
-      warn('NOT_DETERMINED', `تعذر الحكم على ${undetermined.map((o) => o.aisi).join('، ')} لأن قيمة DI خارج ما رُسم في الشكل 6.6 عند هذه القيمة من H`),
+      warn('NOT_DETERMINED', engineAr.selectUndetermined(undetermined.map((o) => o.aisi))),
     );
   return {
     value: meets,

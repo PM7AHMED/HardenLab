@@ -88,7 +88,7 @@ export const lectureIllustrativeExample = {
     { J: 3, hrc: 50 },
     { J: 4, hrc: 46 },
     { J: 6, hrc: 40 },
-    { J: 8, hrc: 35 },
+    { J: 8, hrc: 33 },
   ],
 } as const;
 

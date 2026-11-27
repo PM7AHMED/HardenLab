@@ -57,7 +57,7 @@ describe('the lecture example (illustrative)', () => {
     const input = lectureExampleInput();
     expect(input.illustrative).toBe(true);
     expect(input.carbonWt).toBe(0.4);
-    expect(input.readings!.map((r) => [r.positionIn * 16, r.hrc])).toEqual([[1, 59], [2, 54], [3, 50], [4, 46], [6, 40], [8, 35]]);
+    expect(input.readings!.map((r) => [r.positionIn * 16, r.hrc])).toEqual([[1, 59], [2, 54], [3, 50], [4, 46], [6, 40], [8, 33]]);
     expect(lectureIllustrativeExample.provenance).toBe('illustrative');
     expect(lectureIllustrativeExample.source.printedPage).toBe(7);
     // it retraces the lecture's worked example: J50 = 5/16 in at 0.40% C

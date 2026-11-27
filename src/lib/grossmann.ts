@@ -10,12 +10,14 @@ import { bookFacts } from '../data/book/bookFacts';
 import { fig6_6 } from '../data/book/fig6_6';
 import { table6_1 } from '../data/book/table6_1';
 import { lookupFamily } from './interp';
-import { ar } from './arabicText';
 import { FORMULAS } from './formulas';
-import { fmt, info, infoIsolated, nullResult, warn, type EngineWarning, type ProvenanceItem, type Result } from './result';
+import { info, infoIsolated, nullResult, warn, type EngineWarning, type ProvenanceItem, type Result } from './result';
+import { engineAr } from '../i18n/ar';
 
 export const H_MIN = 0.1;
 export const H_MAX = 5;
+/** Fig 6.6: the drawn H = infinity line keeps DI / Dc >= 0.97 only above this Dc (audit fig66-hinf-line) */
+export const HINF_LINE_EQUAL_ABOVE_IN = 1.5;
 
 const idealFact = bookFacts.find((f) => f.id === 'ideal-quench-DI-equals-Dc')!;
 const hinfAudit = audit.find((a) => a.id === 'fig66-hinf-line')!;
@@ -35,7 +37,7 @@ export const tableHValues = table6_1.rows.map((r) => r.H);
 export function validH(H: number): EngineWarning | null {
   if (H === Infinity) return null;
   if (!Number.isFinite(H) || H < H_MIN || H > H_MAX)
-    return warn('OUT_OF_BOOK_RANGE', `شدة التبريد H = ${fmt(H, 3)} خارج المدى المرسوم في الشكل 6.6 أي من ${H_MIN} إلى ${H_MAX} إضافة إلى H = ∞`, {
+    return warn('OUT_OF_BOOK_RANGE', engineAr.hOutOfFigure(H, H_MIN, H_MAX), {
       source: fig6_6.source,
     });
   return null;
@@ -224,15 +226,15 @@ export interface GrossmannResult extends Result {
 const crossCheck = (chart: number | null, model: number | null): CrossCheck => ({
   model,
   difference: chart != null && model != null ? model - chart : null,
-  provenance: { badge: 'computed', formula: FORMULAS.grossmannModel(), noteAr: ar('نموذج توصيل حراري للمقارنة فقط') },
+  provenance: { badge: 'computed', formula: FORMULAS.grossmannModel(), noteAr: engineAr.modelNote },
 });
 
 function byDefinition(value: number): Pick<GrossmannResult, 'provenance' | 'warnings'> {
   return {
-    provenance: [{ badge: idealFact.provenance, source: idealFact.source, noteAr: ar('تعريف: DI = Dc عند H = ∞') }],
+    provenance: [{ badge: idealFact.provenance, source: idealFact.source, noteAr: engineAr.definitionNote }],
     warnings: [
       infoIsolated('BY_DEFINITION', idealFact.textAr, { source: idealFact.source }),
-      info('BY_DEFINITION', `عند H = ∞ تُستعمل المساواة DI = Dc = ${fmt(value, 3)} in من التعريف لا الخط المرسوم الذي يبتعد عنها تحت 1.5 in`, {
+      info('BY_DEFINITION', engineAr.byDefinition(value, HINF_LINE_EQUAL_ABOVE_IN), {
         auditId: hinfAudit.id,
         source: hinfAudit.source,
       }),
@@ -250,16 +252,16 @@ function chartLookup(H: number, at: number, inverse: boolean): GrossmannResult |
   // the figure badge says which drawn curves the value comes from (H between two curves is never drawn)
   const curveNote =
     L.used.length === 2
-      ? ar(`المنحنى H = ${fmt(H, 3)} غير مرسوم في الشكل 6.6، فالقيمة مستكملة بين المنحنى H = ${fmt(L.used[0]!, 3)} والمنحنى H = ${fmt(L.used[1]!, 3)}`)
+      ? engineAr.interpolatedNote(H, L.used[0]!, L.used[1]!)
       : L.used.length === 1
-        ? ar(`مقروءة على المنحنى المرسوم H = ${fmt(L.used[0]!, 3)} في الشكل 6.6`)
+        ? engineAr.onCurveNote(L.used[0]!)
         : undefined;
   const prov: ProvenanceItem[] = [curveNote ? { ...figProv, noteAr: curveNote } : figProv];
   if (L.used.length === 2) prov.unshift({ badge: 'computed', formula: FORMULAS.fig66LogH(L.used) });
   const warnings: EngineWarning[] = [];
   if (L.value == null)
     warnings.push(
-      warn('OUT_OF_BOOK_RANGE', `القيمة ${fmt(at, 3)} in خارج ما رُسم من منحنيات الشكل 6.6 عند H = ${fmt(H, 3)}`, { source: fig6_6.source }),
+      warn('OUT_OF_BOOK_RANGE', engineAr.outOfFig66(at, H), { source: fig6_6.source }),
     );
   return {
     value: L.value,
@@ -277,7 +279,7 @@ function chartLookup(H: number, at: number, inverse: boolean): GrossmannResult |
 export function dcFromDI(DI: number, H: number): GrossmannResult {
   const bad = validH(H);
   if (bad || !(DI > 0))
-    return { ...nullResult('in', [bad ?? warn('INVALID_INPUT', 'قيمة DI غير صالحة')]), H, crossCheck: crossCheck(null, null), curvesUsed: [] };
+    return { ...nullResult('in', [bad ?? warn('INVALID_INPUT', engineAr.invalidDI)]), H, crossCheck: crossCheck(null, null), curvesUsed: [] };
   if (H === Infinity) return { value: DI, unit: 'in', ...byDefinition(DI), H, crossCheck: crossCheck(DI, DI), curvesUsed: [] };
   const r = chartLookup(H, DI, false) as GrossmannResult;
   return { ...r, H, crossCheck: crossCheck(r.value, dcFromDIModel(DI, H)) };
@@ -294,7 +296,7 @@ export function dcFromDIChart(DI: number, H: number): number | null {
 export function diFromDc(Dc: number, H: number): GrossmannResult {
   const bad = validH(H);
   if (bad || !(Dc > 0))
-    return { ...nullResult('in', [bad ?? warn('INVALID_INPUT', 'قيمة Dc غير صالحة')]), H, crossCheck: crossCheck(null, null), curvesUsed: [] };
+    return { ...nullResult('in', [bad ?? warn('INVALID_INPUT', engineAr.invalidDc)]), H, crossCheck: crossCheck(null, null), curvesUsed: [] };
   if (H === Infinity) return { value: Dc, unit: 'in', ...byDefinition(Dc), H, crossCheck: crossCheck(Dc, Dc), curvesUsed: [] };
   const drawn = finiteCurves.some((c) => Math.abs(c.param - H) < 1e-12);
   const r = (drawn ? chartLookup(H, Dc, true) : chartInverseBetween(H, Dc)) as GrossmannResult;
@@ -321,7 +323,7 @@ function chartInverseBetween(H: number, Dc: number): GrossmannResult | Result {
     value: null,
     unit: 'in',
     provenance: prov,
-    warnings: [warn('OUT_OF_BOOK_RANGE', `القيمة ${fmt(Dc, 3)} in خارج ما رُسم من منحنيات الشكل 6.6 عند H = ${fmt(H, 3)}`, { source: fig6_6.source })],
+    warnings: [warn('OUT_OF_BOOK_RANGE', engineAr.outOfFig66(Dc, H), { source: fig6_6.source })],
     bound,
     curvesUsed: used,
   });

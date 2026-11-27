@@ -5,6 +5,7 @@
  * The y axis starts at 0 so the table rows below the figure's own 0.16 in are visible. Values come from src/lib.
  */
 import type { CSSProperties } from 'react';
+import { bookFacts } from '../../data/book/bookFacts';
 import { fig6_11 } from '../../data/book/fig6_11';
 import { table6_3, TABLE6_3_GRAIN_SIZES } from '../../data/book/table6_3';
 import { t } from '../../i18n/ar';
@@ -25,8 +26,10 @@ const sx = (c: number) => M.l + (c / X_MAX) * PW;
 const sy = (d: number) => M.t + PH - (d / Y_MAX) * PH;
 const EASE = '450ms cubic-bezier(0.3, 0.7, 0.3, 1)';
 const css = (s: Record<string, string | number>): CSSProperties => s as CSSProperties;
-const HYPER_C = 0.8;
-const TABLE_C_MAX = 0.9;
+/** p.119: hardenability falls above this carbon content (book-text) */
+const HYPER_C = bookFacts.find((f) => f.id === 'hardenability-falls-above-0.8C')!.values[0]!.value;
+/** last Table 6.3 carbon row with a base DI cell (p.122) */
+const TABLE_C_MAX = Math.max(...table6_3.percent.filter((_, i) => table6_3.baseDI[8][i] !== null));
 
 const poly = (pts: readonly (readonly [number, number])[]) => pts.map(([x, y], i) => `${i ? 'L' : 'M'}${sx(x).toFixed(1)},${sy(y).toFixed(1)}`).join(' ');
 

@@ -11,9 +11,9 @@ import type { DigitizedFigure } from '../data/types';
 import { lookupX, lookupY, monotoneEnvelope, type Point } from './interp';
 import { hardness50M } from './jominy';
 import { inchesToSixteenths } from './units';
-import { ar } from './arabicText';
 import { FORMULAS } from './formulas';
-import { fmt, info, mergeWarnings, nullResult, warn, type EngineWarning, type ProvenanceItem, type Result } from './result';
+import { info, mergeWarnings, nullResult, warn, type EngineWarning, type ProvenanceItem, type Result } from './result';
+import { engineAr } from '../i18n/ar';
 
 export type Medium = 'water' | 'oil';
 export type BarPosition = 'surface' | 'r34' | 'r12' | 'centre';
@@ -137,15 +137,15 @@ export function barHardness(jominy: JominyCurve, diameterIn: number, medium: Med
   const conditions = info(
     'CHART_CONDITIONS',
     medium === 'water'
-      ? 'الشكل 6.10(a) مرسوم لقضبان مستديرة مُخمَدة في ماء محرَّك تحريكًا خفيفًا؛ ظروف الإخماد الأخرى لا يغطيها هذا المخطط'
-      : 'الشكل 6.10(b) مرسوم لقضبان مستديرة مُخمَدة في زيت محرَّك تحريكًا خفيفًا؛ ظروف الإخماد الأخرى لا يغطيها هذا المخطط',
+      ? engineAr.chartConditionsWater
+      : engineAr.chartConditionsOil,
     { source: fig.source },
   );
   const [dMin, dMax] = barDiameterRange(medium);
   if (!Number.isFinite(diameterIn) || diameterIn < dMin - 1e-9 || diameterIn > dMax + 1e-9)
     return nullResult(
       'HRC',
-      [warn('OUT_OF_BOOK_RANGE', `القطر ${fmt(diameterIn, 3)} in خارج مدى الشكل ${fig.figure} أي من ${fmt(dMin, 2)} in إلى ${fmt(dMax, 2)} in`, { source: fig.source }), conditions],
+      [warn('OUT_OF_BOOK_RANGE', engineAr.diameterOutOfFigure(diameterIn, fig.figure, dMin, dMax), { source: fig.source }), conditions],
       [figProv],
     );
 
@@ -163,7 +163,7 @@ export function barHardness(jominy: JominyCurve, diameterIn: number, medium: Med
     const w: EngineWarning[] = [];
     if (L.touchesDip)
       w.push(
-        info('AUDITED_VALUE', 'المنحنى المرسوم ينخفض قليلًا في بدايته؛ استُعمل الفرع الأبطأ تبريدًا حتى يكون للقطر جواب واحد', {
+        info('AUDITED_VALUE', engineAr.dipEnvelope, {
           auditId: dipAudit.id,
           source: dipAudit.source,
         }),
@@ -174,8 +174,8 @@ export function barHardness(jominy: JominyCurve, diameterIn: number, medium: Med
         warn(
           'OUT_OF_BOOK_RANGE',
           L.upper !== undefined
-            ? `الشكل لا يرسم هذا الموضع لقطر ${fmt(diameterIn, 3)} in؛ يبرد أسرع من موضع جوميني ${fmt(L.upper, 2)} فقط`
-            : `الشكل لا يرسم هذا الموضع لقطر ${fmt(diameterIn, 3)} in؛ يبرد أبطأ من موضع جوميني ${fmt(L.lower ?? NaN, 2)}`,
+            ? engineAr.notDrawnFaster(diameterIn, L.upper)
+            : engineAr.notDrawnSlower(diameterIn, L.lower ?? NaN),
           { source: fig.source },
         ),
       );
@@ -185,10 +185,10 @@ export function barHardness(jominy: JominyCurve, diameterIn: number, medium: Med
     const lowConfidence = J > 20;
     const u = lowConfidence ? u20 : fig.uncertainty.x;
     if (lowConfidence)
-      w.push(warn('LOW_CONFIDENCE', `الموضع المكافئ J = ${fmt(J, 1)} فوق 20، حيث تبلغ عدم الدقة نحو ${fmt(u, 1)} من وحدات 1/16 in`, { source: fig.source }));
+      w.push(warn('LOW_CONFIDENCE', engineAr.equivalentAbove20(J, u), { source: fig.source }));
     const hardness = hrcAt(J);
     if (hardness == null)
-      w.push(warn('OUT_OF_DATA_RANGE', `الموضع المكافئ J = ${fmt(J, 2)} خارج قراءات جوميني المدخلة (من ${fmt(jMin, 2)} إلى ${fmt(jMax, 2)})`));
+      w.push(warn('OUT_OF_DATA_RANGE', engineAr.equivalentOutOfReadings(J, jMin, jMax)));
     let hardnessRange: [number, number] | undefined;
     if (hardness != null) {
       const a = hrcAt(Math.max(J - u, jMin));
@@ -258,11 +258,11 @@ export function barHardness(jominy: JominyCurve, diameterIn: number, medium: Med
 
   const warnings = mergeWarnings([conditions], ...points.map((p) => p.warnings), h50.warnings);
   if (points.some((p) => p.lowConfidence))
-    warnings.push(warn('LOW_CONFIDENCE', 'جزء من النتيجة يعتمد على مواضع جوميني فوق 20 في الشكل 6.10، فهو منخفض الثقة'));
+    warnings.push(warn('LOW_CONFIDENCE', engineAr.partAbove20));
   const provenance: ProvenanceItem[] = [
     figProv,
     { badge: 'computed', formula: FORMULAS.barEquivalent() },
-    { badge: 'computed', formula: FORMULAS.barProfile(), noteAr: ar('الشكل بين النقاط تقريبي بالاستيفاء') },
+    { badge: 'computed', formula: FORMULAS.barProfile(), noteAr: engineAr.profileNote },
     ...h50.provenance,
   ];
   return {
@@ -322,8 +322,8 @@ export function throughHardenedLimit(jominy: JominyCurve, medium: Medium): Resul
     prev = { D, through };
   }
   if (!firstDefined || !prev)
-    return nullResult('in', [warn('NOT_DETERMINED', 'لا يغطي الشكل 6.10 مع قراءات جوميني مركز أي قضيب ضمن المدى المرسوم')], provenance);
+    return nullResult('in', [warn('NOT_DETERMINED', engineAr.noCentreCovered)], provenance);
   if (!firstDefined.through)
-    return nullResult('in', [warn('NOT_DETERMINED', `مركز أصغر قضيب يغطيه الحساب، وقطره ${fmt(firstDefined.D, 2)} in، لا يبلغ صلادة نصف المارتنسايت`)], provenance, { upper: firstDefined.D });
-  return nullResult('in', [info('NOT_DETERMINED', `المركز يبلغ صلادة نصف المارتنسايت حتى أكبر قطر يغطيه الحساب، وهو ${fmt(prev.D, 2)} in`)], provenance, { lower: prev.D });
+    return nullResult('in', [warn('NOT_DETERMINED', engineAr.smallestNotHardened(firstDefined.D))], provenance, { upper: firstDefined.D });
+  return nullResult('in', [info('NOT_DETERMINED', engineAr.hardenedToLargest(prev.D))], provenance, { lower: prev.D });
 }

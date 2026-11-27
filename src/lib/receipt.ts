@@ -8,6 +8,7 @@ import { dcFromDI } from './grossmann';
 import { jominyFromDI } from './jominy';
 import { idealDiameter, type AlloyElement, type Composition, type IdealDiameterResult, type UnfactoredElement } from './composition';
 import { info, nullResult, type EngineWarning, type ProvenanceItem, type Result } from './result';
+import { engineAr } from '../i18n/ar';
 
 export interface ReceiptLine {
   key: 'base' | AlloyElement;
@@ -54,7 +55,7 @@ function downstream(total: IdealDiameterResult, read: (DI: number) => Result, un
   const p = total.partial;
   if (!p) return nullResult(unit, []);
   if (p.direction == null)
-    return nullResult(unit, [info('NOT_DETERMINED', 'لا يُعرف اتجاه أثر العنصر الذي لا معامل له، فلا تُعطى قيمة ولا حدّ')]);
+    return nullResult(unit, [info('NOT_DETERMINED', engineAr.noFactorNoBound)]);
   const r = read(p.value);
   const side = p.direction;
   const bound = r.value != null ? r.value : side === 'lower' ? r.bound?.lower : r.bound?.upper;

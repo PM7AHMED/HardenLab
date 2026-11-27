@@ -207,6 +207,16 @@ body {
     print-color-adjust: exact;
   }
 }
+/* the report chart has a fixed size (no resize observer, same drawing on screen and on A4);
+   on a narrower screen it scales down with its aspect ratio instead of being cut */
+.report-chart .recharts-wrapper {
+  max-width: 100%;
+  height: auto !important;
+}
+.report-chart .recharts-surface {
+  width: 100%;
+  height: auto;
+}
 /* ruled lines for a handwritten discussion */
 .report-lines {
   background-image: repeating-linear-gradient(to bottom, transparent 0 1.9rem, var(--hairline) 1.9rem 2rem);

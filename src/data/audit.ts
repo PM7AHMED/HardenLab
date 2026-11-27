@@ -284,6 +284,20 @@ export const audit: readonly AuditEntry[] = [
     ),
   },
   {
+    id: 'fig69a-6165-carbon',
+    category: 'figure-vs-table',
+    severity: 'major',
+    status: 'probable',
+    source: bookRef('figure', 'Figure 6.9(a)', 115),
+    location: 'Figure 6.9(a), curve label 6165 against the caption "0.45% carbon steels"',
+    printed: '6165 ; 0.45% C (caption)',
+    expected: null,
+    printedAr: ar('اسم المنحنى 6165، وعنوان الشكل يصف المنحنيات كلها بأنها لفولاذ كربونه 0.45%'),
+    reasonAr: ar(
+      'في ترقيم AISI يدل الرقمان الأخيران على نسبة الكربون، فالاسم 6165 يعني نحو 0.65% C بينما يقول عنوان الشكل إن كل المنحنيات لفولاذ كربونه 0.45%، وبقية الأسماء 1045 ثم 5145 ثم 4145 توافق العنوان؛ يُبقي التطبيق نسبة العنوان 0.45% لأن الكتاب لا يعطي غيرها، ولو كان الكربون 0.65% لارتفعت صلادة نصف المارتنسايت المستعملة لهذا المنحنى فاقترب موضعها J50 من الطرف المُخمَد',
+    ),
+  },
+  {
     id: 'fig69-mm-labels',
     category: 'notation',
     severity: 'minor',

@@ -5,6 +5,7 @@
  */
 import { ar } from './arabicText';
 import type { Provenance, SourceRef } from '../data/types';
+import { digits } from '../i18n/digits';
 
 export interface ProvenanceItem {
   badge: Provenance;
@@ -94,11 +95,8 @@ export const nullResult = <T = number>(unit: string, warnings: EngineWarning[], 
   ...(bound && (bound.lower !== undefined || bound.upper !== undefined) ? { bound } : {}),
 });
 
-/** Round for messages only (values themselves are never rounded). */
-export const fmt = (v: number, digits = 3): string => {
-  if (!Number.isFinite(v)) return v > 0 ? '∞' : '-∞';
-  return String(Number(v.toFixed(digits)));
-};
+/** Round for messages and formula strings only (values themselves are never rounded); same digits as the UI format helper. */
+export const fmt = (v: number, d = 3): string => digits(v, { digits: d });
 
 /** Merge provenance lists without duplicating identical items. */
 export function mergeProvenance(...lists: (readonly ProvenanceItem[])[]): ProvenanceItem[] {

@@ -4,7 +4,7 @@
  */
 import type { ReactNode } from 'react';
 import { t } from '../../i18n/ar';
-import { digits, formatComparison, formatInchMm, formatQuantity, isolate, NO_VALUE } from '../../i18n/format';
+import { digits, formatComparison, formatInchMm, formatNumber, formatQuantity, isolate, NO_VALUE } from '../../i18n/format';
 import { LRI, PDI } from '../../lib/arabicText';
 import type { BarPoint, BarProfile } from '../../lib/bar';
 import { barVerdict } from '../../lib/barSection';
@@ -22,7 +22,7 @@ export function BarNotes({ warnings }: { warnings: readonly EngineWarning[] }) {
   return (
     <details className="text-xs leading-5">
       <summary className="cursor-pointer text-muted transition-colors duration-300 hover:text-ink">
-        {t.bar.notes} ({isolate(String(list.length))})
+        {t.bar.notes} ({formatNumber(list.length, { digits: 0 })})
       </summary>
       <ul className="mt-1.5 space-y-1">
         {list.map((w, i) => (
@@ -107,49 +107,52 @@ export function PositionsTable({ profile, figProv, caption }: { profile: BarProf
   const eq: ProvenanceItem = { badge: 'computed', formula: FORMULAS.barEquivalent() };
   const conv: ProvenanceItem = { badge: 'computed', formula: FORMULAS.unitConversion() };
   return (
-    <table className="w-full text-sm" data-positions-table>
-      <caption className="mb-1.5 text-start text-xs font-semibold text-muted">
-        <span className="inline-flex flex-wrap items-center gap-x-2">{caption}</span>
-      </caption>
-      <thead>
-        <tr className="border-b border-hairline text-xs text-muted">
-          <th scope="col" className="py-1.5 pe-4 text-start font-medium">{s.position}</th>
-          <th scope="col" className="py-1.5 pe-4 text-start font-medium">{s.radius}</th>
-          <th scope="col" className="py-1.5 pe-4 text-start font-medium">{s.equivalentJ}</th>
-          <th scope="col" className="py-1.5 text-start font-medium">{s.hardness}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {profile.points.map((p) => (
-          <tr key={p.position} data-position={p.position} className="border-b border-hairline/70 last:border-b-0">
-            <td className="py-1.5 pe-4 whitespace-nowrap">{s.posLong[p.position]}</td>
-            <td className="py-1.5 pe-4 whitespace-nowrap">
-              <span className="inline-flex items-center gap-1.5">
-                <Expr className="text-xs">{formatInchMm(p.rIn, 3, 1)}</Expr>
-                <ProvenanceList items={[conv]} compact />
-              </span>
-            </td>
-            <td className="py-1.5 pe-4 whitespace-nowrap">
-              <span className="inline-flex items-center gap-1.5">
-                <JCell p={p} />
-                <ProvenanceList items={[figProv]} compact />
-              </span>
-            </td>
-            <td className="py-1.5 whitespace-nowrap">
-              <span className="inline-flex items-center gap-1.5">
-                <Expr className="font-semibold" data-hrc={p.hardness ?? ''}>
-                  {p.hardness != null ? formatQuantity(p.hardness, 'HRC', { digits: 1 }) : NO_VALUE}
-                </Expr>
-                {p.hardnessRange && (
-                  <Expr className="text-[11px] text-muted">{isolate(`${digits(p.hardnessRange[0], { digits: 1 })}–${digits(p.hardnessRange[1], { digits: 1 })}`)}</Expr>
-                )}
-                <ProvenanceList items={[eq]} compact />
-              </span>
-            </td>
+    // on a phone the four columns are wider than the screen: the table scrolls inside its box, never the page
+    <div className="max-w-full overflow-x-auto">
+      <table className="w-full text-sm" data-positions-table>
+        <caption className="mb-1.5 text-start text-xs font-semibold text-muted">
+          <span className="inline-flex flex-wrap items-center gap-x-2">{caption}</span>
+        </caption>
+        <thead>
+          <tr className="border-b border-hairline text-xs text-muted">
+            <th scope="col" className="py-1.5 pe-4 text-start font-medium">{s.position}</th>
+            <th scope="col" className="py-1.5 pe-4 text-start font-medium">{s.radius}</th>
+            <th scope="col" className="py-1.5 pe-4 text-start font-medium">{s.equivalentJ}</th>
+            <th scope="col" className="py-1.5 text-start font-medium">{s.hardness}</th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {profile.points.map((p) => (
+            <tr key={p.position} data-position={p.position} className="border-b border-hairline/70 last:border-b-0">
+              <td className="py-1.5 pe-4 whitespace-nowrap">{s.posLong[p.position]}</td>
+              <td className="py-1.5 pe-4 whitespace-nowrap">
+                <span className="inline-flex items-center gap-1.5">
+                  <Expr className="text-xs">{formatInchMm(p.rIn, 3, 1)}</Expr>
+                  <ProvenanceList items={[conv]} compact />
+                </span>
+              </td>
+              <td className="py-1.5 pe-4 whitespace-nowrap">
+                <span className="inline-flex items-center gap-1.5">
+                  <JCell p={p} />
+                  <ProvenanceList items={[figProv]} compact />
+                </span>
+              </td>
+              <td className="py-1.5 whitespace-nowrap">
+                <span className="inline-flex items-center gap-1.5">
+                  <Expr className="font-semibold" data-hrc={p.hardness ?? ''}>
+                    {p.hardness != null ? formatQuantity(p.hardness, 'HRC', { digits: 1 }) : NO_VALUE}
+                  </Expr>
+                  {p.hardnessRange && (
+                    <Expr className="text-[11px] text-muted">{isolate(`${digits(p.hardnessRange[0], { digits: 1 })}–${digits(p.hardnessRange[1], { digits: 1 })}`)}</Expr>
+                  )}
+                  <ProvenanceList items={[eq]} compact />
+                </span>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 

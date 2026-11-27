@@ -4,6 +4,7 @@
  */
 import { ar } from '../lib/arabicText';
 import type { Provenance } from '../data/types';
+import { digits } from './format';
 
 export const t = {
   app: {
@@ -697,6 +698,102 @@ export const t = {
     importBadItem: 'تجربة غير صالحة في الملف',
     untitled: 'تجربة بلا اسم',
   },
+} as const;
+
+
+/* ------------------------------------------------------------------ */
+/* Engine messages (src/lib): warnings, infos and badge notes          */
+/* ------------------------------------------------------------------ */
+
+/** plain digits for a message (the message is isolated as a whole by warn()/info() or ar()) */
+const n = (v: number, d = 2): string => digits(v, { digits: d });
+const list = (xs: readonly string[]): string => xs.join('، ');
+
+/**
+ * Every Arabic text the engine attaches to a result. Messages are plain strings that warn()/info() pass
+ * through ar(); badge notes (noteAr) are returned already isolated. Numbers go through the format helper.
+ */
+export const engineAr = {
+  /* jominy.ts */
+  h50OutOfSources: (cMin: number, cMax: number) => `صلادة نصف المارتنسايت معروفة في المصادر لنسب كربون من ${n(cMin)}% إلى ${n(cMax)}% فقط`,
+  h50FromLecture: 'الكتاب لا يعطي هذه القيمة، فأُخذت من جدول المحاضرة 04 (قيم مختارة من ASTM A255)',
+  h50BetweenSources: (cLecture: number, cBook: number) => `قيمة بين مصدرين: المحاضرة 04 عند ${n(cLecture)}% C مع الكتاب عند ${n(cBook)}% C`,
+  fewReadings: (count: number, min: number) => `عدد القراءات ${n(count, 0)} أقل من ${n(min, 0)}؛ النتيجة أقل موثوقية`,
+  hrcOutOfRange: (hrc: number, J: number, lo: number, hi: number) => `القراءة ${n(hrc, 1)} HRC عند J = ${n(J)} خارج المدى المعتاد من ${n(lo, 0)} إلى ${n(hi, 0)}`,
+  duplicatePosition: (J: number) => `قراءتان عند الموضع نفسه J = ${n(J)}`,
+  readingRise: (rise: number, Ja: number, Jb: number) => `ترتفع الصلادة بمقدار ${n(rise, 1)} HRC من J = ${n(Ja)} إلى J = ${n(Jb)}؛ تحقق من القراءة`,
+  shallowHardening: (target: number, J: number) => `أول قراءة أقل من ${n(target, 1)} HRC، فنقطة نصف المارتنسايت أقرب من J = ${n(J)}`,
+  deepHardening: (target: number, J: number) => `كل القراءات أعلى من ${n(target, 1)} HRC، فنقطة نصف المارتنسايت أبعد من J = ${n(J)}`,
+  fig68JOut: (J: number) => `الموضع J = ${n(J)} خارج المنحنى المرسوم في الشكل 6.8`,
+  fig68DIOut: (DI: number) => `القيمة DI = ${n(DI)} in خارج المنحنى المرسوم في الشكل 6.8`,
+  lectureRateOut: 'الموضع خارج جدول المحاضرة',
+  comparisonOnlyNote: ar('للمقارنة فقط'),
+  lectureRateComparison: 'قيمة المحاضرة معروضة للمقارنة فقط، والمعتمد مقياس الكتاب',
+  topScaleNote: ar('المقياس العلوي للشكل 6.10'),
+  topScaleOut: (J: number) => `الموضع J = ${n(J)} خارج المقياس العلوي للشكل 6.10`,
+  above20Uncertainty: (u: number) => `فوق J = 20 تبلغ عدم الدقة في قراءة موضع جوميني نحو ${n(u, 1)} من وحدات 1/16 in`,
+
+  /* composition.ts */
+  auditedCell: (column: string, row: string, printed: string, expected: string) =>
+    `استُعملت خلية مدققة من الجدول 6.3 (العمود ${column}، الصف ${row}): القيمة المطبوعة ${printed} مع أن المتوقع ${expected}`,
+  invalidCarbonOrGrain: 'نسبة الكربون أو حجم الحبيبة غير صالحة',
+  tableEndsAt: (cMax: number) => `الجدول 6.3 ينتهي عند ${n(cMax)}% C فلا قيمة لما فوقه`,
+  grainOutOfBook: (gs: number, min: number, max: number) => `حجم الحبيبة ${n(gs)} خارج ما يغطيه الكتاب، أي أحجام ASTM من ${n(min, 0)} إلى ${n(max, 0)}`,
+  tableStartsAt: (cMin: number) => `الجدول 6.3 يبدأ عند ${n(cMin)}% C فلا قيمة لما دونه`,
+  noTableValue: 'لا توجد قيمة في الجدول 6.3 لهذه النسبة من الكربون',
+  fig611Range: (gs: number, from: number, to: number) => `${n(gs, 0)}: ${n(from)}–${n(to)}% C`,
+  carbonOutsideFig611: (ranges: readonly string[]) => `نسبة الكربون خارج مدى المنحنيات المرسومة في الشكل 6.11 (حجم الحبيبة ${list(ranges)})`,
+  noBookFactor: (element: string) => `لا يعطي الكتاب معامل ضرب للعنصر ${element}، فلا يُحسب أثره في القطر الحرج المثالي`,
+  invalidElement: (element: string) => `نسبة العنصر ${element} غير صالحة`,
+  fig612StartsAtOne: 'كل خطوط الشكل 6.12 تبدأ من المعامل 1 عند انعدام العنصر',
+  beyondTableAndFigure: (el: string, wt: number, tableEnd: number, figureEnd: number) =>
+    `نسبة ${el} المطلوبة ${n(wt)}% تتجاوز الجدول 6.3 الذي ينتهي عند ${n(tableEnd)}% كما تتجاوز أقصى ما رُسم في الشكل 6.12 أي ${n(figureEnd)}%`,
+  figureTiedToTable: (tableEnd: number, raw: number) =>
+    `القيمة محسوبة من الشكل 6.12 بعد ربطه بالجدول 6.3 عند ${n(tableEnd)}% حتى يبقى المعامل متصلًا؛ قراءة الشكل نفسها ${n(raw, 3)}`,
+  crLineAudited: 'خط Cr في الشكل 6.12 أقل ميلًا من عمود Cr في الجدول 6.3 (انظر سجل التدقيق)',
+  figureTiedNote: ar('محسوب من شكل الكتاب بعد ربطه بالجدول 6.3'),
+
+  /* bar.ts */
+  chartConditionsWater: 'الشكل 6.10(a) مرسوم لقضبان مستديرة مُخمَدة في ماء محرَّك تحريكًا خفيفًا؛ ظروف الإخماد الأخرى لا يغطيها هذا المخطط',
+  chartConditionsOil: 'الشكل 6.10(b) مرسوم لقضبان مستديرة مُخمَدة في زيت محرَّك تحريكًا خفيفًا؛ ظروف الإخماد الأخرى لا يغطيها هذا المخطط',
+  diameterOutOfFigure: (D: number, figure: string, dMin: number, dMax: number) => `القطر ${n(D, 3)} in خارج مدى الشكل ${figure} أي من ${n(dMin)} in إلى ${n(dMax)} in`,
+  dipEnvelope: 'المنحنى المرسوم ينخفض قليلًا في بدايته؛ استُعمل الفرع الأبطأ تبريدًا حتى يكون للقطر جواب واحد',
+  notDrawnFaster: (D: number, J: number) => `الشكل لا يرسم هذا الموضع لقطر ${n(D, 3)} in؛ يبرد أسرع من موضع جوميني ${n(J)} فقط`,
+  notDrawnSlower: (D: number, J: number) => `الشكل لا يرسم هذا الموضع لقطر ${n(D, 3)} in؛ يبرد أبطأ من موضع جوميني ${n(J)}`,
+  equivalentAbove20: (J: number, u: number) => `الموضع المكافئ J = ${n(J, 1)} فوق 20، حيث تبلغ عدم الدقة نحو ${n(u, 1)} من وحدات 1/16 in`,
+  equivalentOutOfReadings: (J: number, jMin: number, jMax: number) => `الموضع المكافئ J = ${n(J)} خارج قراءات جوميني المدخلة (من ${n(jMin)} إلى ${n(jMax)})`,
+  partAbove20: 'جزء من النتيجة يعتمد على مواضع جوميني فوق 20 في الشكل 6.10، فهو منخفض الثقة',
+  profileNote: ar('الشكل بين النقاط تقريبي بالاستيفاء'),
+  noCentreCovered: 'لا يغطي الشكل 6.10 مع قراءات جوميني مركز أي قضيب ضمن المدى المرسوم',
+  smallestNotHardened: (D: number) => `مركز أصغر قضيب يغطيه الحساب، وقطره ${n(D)} in، لا يبلغ صلادة نصف المارتنسايت`,
+  hardenedToLargest: (D: number) => `المركز يبلغ صلادة نصف المارتنسايت حتى أكبر قطر يغطيه الحساب، وهو ${n(D)} in`,
+
+  /* grossmann.ts */
+  hOutOfFigure: (H: number, hMin: number, hMax: number) => `شدة التبريد H = ${n(H, 3)} خارج المدى المرسوم في الشكل 6.6 أي من ${n(hMin, 3)} إلى ${n(hMax, 3)} إضافة إلى H = ∞`,
+  modelNote: ar('نموذج توصيل حراري للمقارنة فقط'),
+  definitionNote: ar('تعريف: DI = Dc عند H = ∞'),
+  byDefinition: (value: number, lineOffBelow: number) =>
+    `عند H = ∞ تُستعمل المساواة DI = Dc = ${n(value, 3)} in من التعريف لا الخط المرسوم الذي يبتعد عنها تحت ${n(lineOffBelow, 1)} in`,
+  interpolatedNote: (H: number, h0: number, h1: number) =>
+    ar(`المنحنى H = ${n(H, 3)} غير مرسوم في الشكل 6.6، فالقيمة مستكملة بين المنحنى H = ${n(h0, 3)} والمنحنى H = ${n(h1, 3)}`),
+  onCurveNote: (H: number) => ar(`مقروءة على المنحنى المرسوم H = ${n(H, 3)} في الشكل 6.6`),
+  outOfFig66: (at: number, H: number) => `القيمة ${n(at, 3)} in خارج ما رُسم من منحنيات الشكل 6.6 عند H = ${n(H, 3)}`,
+  invalidDI: 'قيمة DI غير صالحة',
+  invalidDc: 'قيمة Dc غير صالحة',
+
+  /* figureCurve.ts */
+  curveNote: (label: string) => ar(`منحنى ${label}`),
+  outOfDrawnCurve: (a: number, b: number) => `الموضع خارج الجزء المرسوم من المنحنى (من ${n(a, 3)} in إلى ${n(b, 3)} in)`,
+  curveNeverReaches: (hrc: number) => `لا يبلغ الجزء المرسوم من المنحنى ${n(hrc, 1)} HRC`,
+
+  /* select.ts */
+  invalidDiameter: 'قطر القضيب المطلوب غير صالح',
+  table62Average: (basis: number, exceptions: readonly { aisi: string; carbon: number }[]) =>
+    `القطر الحرج المثالي في الجدول 6.2 متوسط لكل عائلة لفولاذ كربونه ${n(basis)}%، عدا العائلتين ${exceptions.map((e) => `${e.aisi} عند ${n(e.carbon)}% C`).join(' مع ')}`,
+  selectUndetermined: (families: readonly string[]) => `تعذر الحكم على ${list(families)} لأن قيمة DI خارج ما رُسم في الشكل 6.6 عند هذه القيمة من H`,
+
+  /* receipt.ts */
+  noFactorNoBound: 'لا يُعرف اتجاه أثر العنصر الذي لا معامل له، فلا تُعطى قيمة ولا حدّ',
 } as const;
 
 /** Badge name (pill) and meaning (popover), one per Provenance value of CLAUDE.md. */

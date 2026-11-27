@@ -13,7 +13,6 @@ import { lookupFamily, lookupTable, lookupY } from './interp';
 import { ar } from './arabicText';
 import { FORMULAS } from './formulas';
 import {
-  fmt,
   info,
   infoIsolated,
   mergeProvenance,
@@ -24,6 +23,7 @@ import {
   type ProvenanceItem,
   type Result,
 } from './result';
+import { engineAr } from '../i18n/ar';
 
 export type TableElement = Element; // Mn, Si, Ni, Cr, Mo
 export type UnityElement = 'S' | 'P';
@@ -70,7 +70,7 @@ function auditFlags(column: string, rows: readonly number[]): EngineWarning[] {
     const e = audit.find((a) => a.cell && a.cell.column === column && a.cell.row === rowKey);
     if (e)
       out.push(
-        warn('AUDITED_VALUE', `استُعملت خلية مدققة من الجدول 6.3 (العمود ${column}، الصف ${rowKey}): القيمة المطبوعة ${String(e.printed)} مع أن المتوقع ${String(e.expected)}`, {
+        warn('AUDITED_VALUE', engineAr.auditedCell(column, rowKey!, String(e.printed), String(e.expected)), {
           auditId: e.id,
           source: e.source,
           level: e.severity === 'major' ? 'warning' : 'info',
@@ -84,8 +84,11 @@ function auditFlags(column: string, rows: readonly number[]): EngineWarning[] {
 /* base DI                                                            */
 /* ------------------------------------------------------------------ */
 
-const TABLE_C_MIN = 0.05;
-const TABLE_C_MAX = 0.9;
+/** carbon range of the Table 6.3 base DI columns (first row, last row with a cell) */
+export const TABLE_C_MIN = table6_3.percent[0]!;
+/** ASTM grain sizes the book covers: the curves of Figure 6.11 (p.117) */
+export const GRAIN_SIZE_RANGE = [Math.min(...fig6_11.curves.map((c) => Number(c.param))), Math.max(...fig6_11.curves.map((c) => Number(c.param)))] as const;
+export const TABLE_C_MAX = Math.max(...table6_3.percent.filter((_, i) => table6_3.baseDI[8][i] !== null));
 
 /** base DI from one Table 6.3 grain-size column (exact cell or linear in C) */
 function tableBase(gs: 6 | 7 | 8, C: number) {
@@ -101,27 +104,27 @@ function tableBase(gs: 6 | 7 | 8, C: number) {
 export function baseDI(C: number, grainSize: number): Result & { method: 'table' | 'figure' | null } {
   const unit = 'in';
   if (!Number.isFinite(C) || C < 0 || !Number.isFinite(grainSize))
-    return { ...nullResult(unit, [warn('INVALID_INPUT', 'نسبة الكربون أو حجم الحبيبة غير صالحة')]), method: null };
+    return { ...nullResult(unit, [warn('INVALID_INPUT', engineAr.invalidCarbonOrGrain)]), method: null };
   if (C > TABLE_C_MAX) {
     const f = fact('hardenability-falls-above-0.8C');
     return {
       ...nullResult(unit, [
-        warn('HIGH_CARBON', `الجدول 6.3 ينتهي عند ${fmt(TABLE_C_MAX, 2)}% C فلا قيمة لما فوقه`, { source: table6_3.source }),
+        warn('HIGH_CARBON', engineAr.tableEndsAt(TABLE_C_MAX), { source: table6_3.source }),
         infoIsolated('HIGH_CARBON', f.textAr, { source: f.source }),
       ]),
       method: null,
     };
   }
-  if (grainSize < 4 || grainSize > 8)
+  if (grainSize < GRAIN_SIZE_RANGE[0] || grainSize > GRAIN_SIZE_RANGE[1])
     return {
-      ...nullResult(unit, [warn('OUT_OF_BOOK_RANGE', `حجم الحبيبة ${fmt(grainSize, 2)} خارج ما يغطيه الكتاب، أي أحجام ASTM من 4 إلى 8`)]),
+      ...nullResult(unit, [warn('OUT_OF_BOOK_RANGE', engineAr.grainOutOfBook(grainSize, ...GRAIN_SIZE_RANGE))]),
       method: null,
     };
 
   if (grainSize >= 6) {
     if (C < TABLE_C_MIN)
       return {
-        ...nullResult(unit, [warn('OUT_OF_BOOK_RANGE', `الجدول 6.3 يبدأ عند ${fmt(TABLE_C_MIN, 2)}% C فلا قيمة لما دونه`, { source: table6_3.source })]),
+        ...nullResult(unit, [warn('OUT_OF_BOOK_RANGE', engineAr.tableStartsAt(TABLE_C_MIN), { source: table6_3.source })]),
         method: null,
       };
     const lo = Math.floor(grainSize) as 6 | 7 | 8;
@@ -129,7 +132,7 @@ export function baseDI(C: number, grainSize: number): Result & { method: 'table'
     const a = tableBase(lo, C);
     const b = lo === hi ? a : tableBase(hi, C);
     if (a.value == null || b.value == null)
-      return { ...nullResult(unit, [warn('OUT_OF_BOOK_RANGE', 'لا توجد قيمة في الجدول 6.3 لهذه النسبة من الكربون')]), method: null };
+      return { ...nullResult(unit, [warn('OUT_OF_BOOK_RANGE', engineAr.noTableValue)]), method: null };
     const t = lo === hi ? 0 : grainSize - lo;
     const value = a.value + t * (b.value - a.value);
     const exactCell = lo === hi && a.rows.length === 1;
@@ -155,14 +158,12 @@ export function baseDI(C: number, grainSize: number): Result & { method: 'table'
   if (L.used.length === 2)
     prov.unshift({ badge: 'computed', formula: FORMULAS.baseDIFigure(L.used) });
   if (L.value == null) {
-    const ranges = L.used
-      .map((gs) => {
-        const pts = curves.find((c) => c.param === gs)!.points;
-        return `${gs}: ${fmt(pts[0]![0], 2)}–${fmt(pts[pts.length - 1]![0], 2)}% C`;
-      })
-      .join('، ');
+    const ranges = L.used.map((gs) => {
+      const pts = curves.find((c) => c.param === gs)!.points;
+      return engineAr.fig611Range(gs, pts[0]![0], pts[pts.length - 1]![0]);
+    });
     return {
-      ...nullResult(unit, [warn('OUT_OF_BOOK_RANGE', `نسبة الكربون خارج مدى المنحنيات المرسومة في الشكل 6.11 (حجم الحبيبة ${ranges})`, { source: fig6_11.source })], prov),
+      ...nullResult(unit, [warn('OUT_OF_BOOK_RANGE', engineAr.carbonOutsideFig611(ranges), { source: fig6_11.source })], prov),
       method: null,
     };
   }
@@ -214,7 +215,7 @@ export function unfactoredFactor(element: UnfactoredElement, wt: number | null =
   const f = fact(FACT_FOR_UNFACTORED[element]);
   return {
     ...nullResult('-', [
-      warn('NO_BOOK_FACTOR', `لا يعطي الكتاب معامل ضرب للعنصر ${element}، فلا يُحسب أثره في القطر الحرج المثالي`, { source: f.source }),
+      warn('NO_BOOK_FACTOR', engineAr.noBookFactor(element), { source: f.source }),
       infoIsolated('NO_BOOK_FACTOR', f.textAr, { source: f.source }),
     ]),
     element,
@@ -229,7 +230,7 @@ export function factor(element: AlloyElement, wt: number): FactorResult {
   const unit = '-';
   const base = { element, wt, auditIds: [] as string[] };
   if (!Number.isFinite(wt) || wt < 0)
-    return { ...nullResult(unit, [warn('INVALID_INPUT', `نسبة العنصر ${element} غير صالحة`)]), ...base, method: null };
+    return { ...nullResult(unit, [warn('INVALID_INPUT', engineAr.invalidElement(element))]), ...base, method: null };
 
   if (element === 'S' || element === 'P') {
     const f = fact('S-P-factors-unity');
@@ -247,7 +248,7 @@ export function factor(element: AlloyElement, wt: number): FactorResult {
     return {
       value: 1,
       unit,
-      provenance: [figureProv(fig6_12, 'كل خطوط الشكل 6.12 تبدأ من المعامل 1 عند انعدام العنصر')],
+      provenance: [figureProv(fig6_12, engineAr.fig612StartsAtOne)],
       warnings: [],
       ...base,
       method: 'zero',
@@ -293,7 +294,7 @@ export function factor(element: AlloyElement, wt: number): FactorResult {
       ...nullResult(unit, [
         warn(
           'OUT_OF_BOOK_RANGE',
-          `نسبة ${el} المطلوبة ${fmt(wt, 2)}% تتجاوز الجدول 6.3 الذي ينتهي عند ${fmt(xEnd, 2)}% كما تتجاوز أقصى ما رُسم في الشكل 6.12 أي ${fmt(Math.max(figMax, 0), 2)}%`,
+          engineAr.beyondTableAndFigure(el, wt, xEnd, Math.max(figMax, 0)),
           { source: fig6_12.source },
         ),
       ]),
@@ -308,13 +309,13 @@ export function factor(element: AlloyElement, wt: number): FactorResult {
   const tableAtEnd = ys[xs.indexOf(xEnd)]!;
   const value = (tableAtEnd * raw) / figAtEnd;
   const warnings: EngineWarning[] = [
-    info('BY_DEFINITION', `القيمة محسوبة من الشكل 6.12 بعد ربطه بالجدول 6.3 عند ${fmt(xEnd, 2)}% حتى يبقى المعامل متصلًا؛ قراءة الشكل نفسها ${fmt(raw, 3)}`),
+    info('BY_DEFINITION', engineAr.figureTiedToTable(xEnd, raw)),
   ];
   const auditIds: string[] = [];
   if (el === 'Cr') {
     const a = audit.find((x) => x.id === 'fig612-cr-vs-table')!;
     auditIds.push(a.id);
-    warnings.push(warn('AUDITED_VALUE', 'خط Cr في الشكل 6.12 أقل ميلًا من عمود Cr في الجدول 6.3 (انظر سجل التدقيق)', { auditId: a.id, source: a.source }));
+    warnings.push(warn('AUDITED_VALUE', engineAr.crLineAudited, { auditId: a.id, source: a.source }));
   }
   return {
     value,
@@ -323,7 +324,7 @@ export function factor(element: AlloyElement, wt: number): FactorResult {
       {
         badge: 'computed',
         formula: FORMULAS.factorFigureScaled(xEnd, tableAtEnd, raw, figAtEnd),
-        noteAr: ar('محسوب من شكل الكتاب بعد ربطه بالجدول 6.3'),
+        noteAr: engineAr.figureTiedNote,
       },
       figureProv(fig6_12),
       tableProv,

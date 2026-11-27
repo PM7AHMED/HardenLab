@@ -9,10 +9,10 @@ import { table6_1 } from '../data/book/table6_1';
 import { halfMartensiteHardness, jominyCoolingRates } from '../data/lecture/lecture04';
 import { dcFromDI, dcFromDIChart, type GrossmannResult } from './grossmann';
 import { lookupTable, lookupX, lookupY } from './interp';
-import { ar } from './arabicText';
 import { FORMULAS } from './formulas';
-import { fmt, info, mergeProvenance, mergeWarnings, nullResult, warn, type EngineWarning, type ProvenanceItem, type Result } from './result';
+import { info, mergeProvenance, mergeWarnings, nullResult, warn, type EngineWarning, type ProvenanceItem, type Result } from './result';
 import { inchesToSixteenths, mmToInches } from './units';
+import { engineAr } from '../i18n/ar';
 
 const rc54 = bookFacts.find((f) => f.id === 'rc54-half-martensite-0.8C')!;
 const BOOK_C = 0.8;
@@ -37,7 +37,7 @@ export function hardness50M(C: number): Result {
   const unit = 'HRC';
   if (!Number.isFinite(C) || C < LECTURE_C_MIN - 1e-12 || C > BOOK_C + 1e-12)
     return nullResult(unit, [
-      warn('OUT_OF_BOOK_RANGE', `صلادة نصف المارتنسايت معروفة في المصادر لنسب كربون من ${fmt(LECTURE_C_MIN, 2)}% إلى ${fmt(BOOK_C, 2)}% فقط`),
+      warn('OUT_OF_BOOK_RANGE', engineAr.h50OutOfSources(LECTURE_C_MIN, BOOK_C)),
     ]);
   if (Math.abs(C - BOOK_C) < 1e-12) return { value: BOOK_HRC, unit, provenance: [bookProv], warnings: [] };
   if (C <= LECTURE_C_MAX + 1e-12) {
@@ -51,7 +51,7 @@ export function hardness50M(C: number): Result {
       value: L.value,
       unit,
       provenance: prov,
-      warnings: [info('SECONDARY_SOURCE', 'الكتاب لا يعطي هذه القيمة، فأُخذت من جدول المحاضرة 04 (قيم مختارة من ASTM A255)', { source: halfMartensiteHardness.source })],
+      warnings: [info('SECONDARY_SOURCE', engineAr.h50FromLecture, { source: halfMartensiteHardness.source })],
     };
   }
   const h0 = LECTURE_ROWS[LECTURE_ROWS.length - 1]!.hrc;
@@ -64,7 +64,7 @@ export function hardness50M(C: number): Result {
       lectureProv,
       bookProv,
     ],
-    warnings: [info('SECONDARY_SOURCE', `قيمة بين مصدرين: المحاضرة 04 عند ${LECTURE_C_MAX}% C مع الكتاب عند ${BOOK_C}% C`)],
+    warnings: [info('SECONDARY_SOURCE', engineAr.h50BetweenSources(LECTURE_C_MAX, BOOK_C))],
   };
 }
 
@@ -95,7 +95,11 @@ export interface J50Result extends Result {
 }
 
 /** readings further apart than this (1/16 in) give J50 a stated precision */
-const PRECISION_GAP = 1;
+export const PRECISION_GAP = 1;
+/** fewer readings than this give a FEW_READINGS warning (app plausibility check, not a source value) */
+export const MIN_READINGS = 6;
+/** readings outside this HRC range are flagged as unusual (app plausibility check, not a source value) */
+export const READING_HRC_RANGE = [20, 70] as const;
 
 export function analyse(readings: readonly JominyReading[], C: number, unit: PositionUnit = 'sixteenths'): J50Result {
   const toJ = (p: number) => (unit === 'mm' ? inchesToSixteenths(mmToInches(p)) : p);
@@ -104,16 +108,16 @@ export function analyse(readings: readonly JominyReading[], C: number, unit: Pos
   const warnings: EngineWarning[] = [];
 
   // 'fewer than 6 readings' only for 1-5 readings; with none there is nothing to qualify yet
-  if (pts.length > 0 && pts.length < 6) warnings.push(warn('FEW_READINGS', `عدد القراءات ${pts.length} أقل من 6؛ النتيجة أقل موثوقية`));
+  if (pts.length > 0 && pts.length < MIN_READINGS) warnings.push(warn('FEW_READINGS', engineAr.fewReadings(pts.length, MIN_READINGS)));
   for (const p of pts)
-    if (p.hrc < 20 || p.hrc > 70) warnings.push(warn('HRC_OUT_OF_RANGE', `القراءة ${fmt(p.hrc, 1)} HRC عند J = ${fmt(p.J, 2)} خارج المدى المعتاد من 20 إلى 70`, { at: [p.J] }));
+    if (p.hrc < READING_HRC_RANGE[0] || p.hrc > READING_HRC_RANGE[1]) warnings.push(warn('HRC_OUT_OF_RANGE', engineAr.hrcOutOfRange(p.hrc, p.J, ...READING_HRC_RANGE), { at: [p.J] }));
   for (let i = 0; i < pts.length - 1; i++) {
     const a = pts[i]!;
     const b = pts[i + 1]!;
-    if (Math.abs(b.J - a.J) < 1e-9) warnings.push(warn('DUPLICATE_POSITION', `قراءتان عند الموضع نفسه J = ${fmt(a.J, 2)}`, { at: [a.J] }));
+    if (Math.abs(b.J - a.J) < 1e-9) warnings.push(warn('DUPLICATE_POSITION', engineAr.duplicatePosition(a.J), { at: [a.J] }));
     if (b.hrc - a.hrc > 2)
       warnings.push(
-        warn('READING_RISE', `ترتفع الصلادة بمقدار ${fmt(b.hrc - a.hrc, 1)} HRC من J = ${fmt(a.J, 2)} إلى J = ${fmt(b.J, 2)}؛ تحقق من القراءة`, { at: [b.J] }),
+        warn('READING_RISE', engineAr.readingRise(b.hrc - a.hrc, a.J, b.J), { at: [b.J] }),
       );
   }
 
@@ -125,7 +129,7 @@ export function analyse(readings: readonly JominyReading[], C: number, unit: Pos
   const w = mergeWarnings(warnings, h50.warnings);
 
   if (pts[0]!.hrc < target) {
-    w.push(warn('SHALLOW_HARDENING', `أول قراءة أقل من ${fmt(target, 1)} HRC، فنقطة نصف المارتنسايت أقرب من J = ${fmt(pts[0]!.J, 2)}`));
+    w.push(warn('SHALLOW_HARDENING', engineAr.shallowHardening(target, pts[0]!.J)));
     return { value: null, provenance: prov, warnings: w, bound: { upper: pts[0]!.J }, ...base, relation: '<' };
   }
   for (let i = 0; i < pts.length - 1; i++) {
@@ -148,7 +152,7 @@ export function analyse(readings: readonly JominyReading[], C: number, unit: Pos
     }
   }
   const last = pts[pts.length - 1]!;
-  w.push(warn('DEEP_HARDENING', `كل القراءات أعلى من ${fmt(target, 1)} HRC، فنقطة نصف المارتنسايت أبعد من J = ${fmt(last.J, 2)}`));
+  w.push(warn('DEEP_HARDENING', engineAr.deepHardening(target, last.J)));
   return { value: null, provenance: prov, warnings: w, bound: { lower: last.J }, ...base, relation: '>' };
 }
 
@@ -170,7 +174,7 @@ const boundOf = (L: { lower?: number; upper?: number }) =>
 export function diFromJominy(J: number): Result {
   const L = lookupY(fig68Curve, J, 'increasing');
   if (L.value == null)
-    return nullResult('in', [warn('OUT_OF_BOOK_RANGE', `الموضع J = ${fmt(J, 2)} خارج المنحنى المرسوم في الشكل 6.8`, { source: fig6_8.source })], [fig68Prov], boundOf(L));
+    return nullResult('in', [warn('OUT_OF_BOOK_RANGE', engineAr.fig68JOut(J), { source: fig6_8.source })], [fig68Prov], boundOf(L));
   return { value: L.value, unit: 'in', provenance: [fig68Prov], warnings: [] };
 }
 
@@ -178,7 +182,7 @@ export function diFromJominy(J: number): Result {
 export function jominyFromDI(DI: number): Result {
   const L = lookupX(fig68Curve, DI, 'increasing');
   if (L.value == null)
-    return nullResult('1/16 in', [warn('OUT_OF_BOOK_RANGE', `القيمة DI = ${fmt(DI, 2)} in خارج المنحنى المرسوم في الشكل 6.8`, { source: fig6_8.source })], [fig68Prov], boundOf(L));
+    return nullResult('1/16 in', [warn('OUT_OF_BOOK_RANGE', engineAr.fig68DIOut(DI), { source: fig6_8.source })], [fig68Prov], boundOf(L));
   return { value: L.value, unit: '1/16 in', provenance: [fig68Prov], warnings: [] };
 }
 
@@ -203,12 +207,12 @@ export function coolingRateAt(J: number): CoolingRateResult {
   );
   const lectureComparison: Result =
     lec.value == null
-      ? nullResult('°C/s', [warn('OUT_OF_BOOK_RANGE', 'الموضع خارج جدول المحاضرة')], [{ badge: 'lecture', source: jominyCoolingRates.source }])
+      ? nullResult('°C/s', [warn('OUT_OF_BOOK_RANGE', engineAr.lectureRateOut)], [{ badge: 'lecture', source: jominyCoolingRates.source }])
       : {
           value: 10 ** lec.value,
           unit: '°C/s',
-          provenance: [{ badge: 'lecture', source: jominyCoolingRates.source, noteAr: ar('للمقارنة فقط') }],
-          warnings: [info('SECONDARY_SOURCE', 'قيمة المحاضرة معروضة للمقارنة فقط، والمعتمد مقياس الكتاب')],
+          provenance: [{ badge: 'lecture', source: jominyCoolingRates.source, noteAr: engineAr.comparisonOnlyNote }],
+          warnings: [info('SECONDARY_SOURCE', engineAr.lectureRateComparison)],
         };
   const prov: ProvenanceItem[] = [
     { badge: 'computed', formula: FORMULAS.coolingRateLog() },
@@ -216,15 +220,15 @@ export function coolingRateAt(J: number): CoolingRateResult {
       badge: 'book-figure',
       source: fig6_10a.source,
       uncertainty: { x: fig6_10a.uncertainty.x, y: 0, xUnit: '1/16 in', yUnit: '°C/s' },
-      noteAr: ar('المقياس العلوي للشكل 6.10'),
+      noteAr: engineAr.topScaleNote,
     },
   ];
   const lowConfidence = J > 20;
   if (L.value == null)
-    return { ...nullResult('°C/s', [warn('OUT_OF_BOOK_RANGE', `الموضع J = ${fmt(J, 2)} خارج المقياس العلوي للشكل 6.10`, { source: fig6_10a.source })], prov), lectureComparison, lowConfidence };
+    return { ...nullResult('°C/s', [warn('OUT_OF_BOOK_RANGE', engineAr.topScaleOut(J), { source: fig6_10a.source })], prov), lectureComparison, lowConfidence };
   const warnings: EngineWarning[] = [];
   if (lowConfidence)
-    warnings.push(warn('LOW_CONFIDENCE', `فوق J = 20 تبلغ عدم الدقة في قراءة موضع جوميني نحو ${fmt(fig6_10a.uncertainty.xAbove20 ?? 0, 1)} من وحدات 1/16 in`, { source: fig6_10a.source }));
+    warnings.push(warn('LOW_CONFIDENCE', engineAr.above20Uncertainty(fig6_10a.uncertainty.xAbove20 ?? 0), { source: fig6_10a.source }));
   return { value: 10 ** L.value, unit: '°C/s', provenance: prov, warnings, lectureComparison, lowConfidence };
 }
 

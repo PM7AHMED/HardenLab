@@ -17,7 +17,7 @@ const experiment = bookFacts.find((f) => f.id === 'grossmann-bars-experiment')!;
 const DIAMETERS = experiment.values.filter((v) => v.what === 'bar diameter, Figure 6.5').map((v) => v.value);
 const PX_PER_IN = 66;
 /** illustrative core radius as a fraction of R, per bar (0: hardened throughout) */
-const CORE: Record<number, number> = { 0.5: 0, 0.75: 0, 1: 0, 1.5: 0.42 };
+export const ETCHED_CORE: Record<number, number> = { 0.5: 0, 0.75: 0, 1: 0, 1.5: 0.42 };
 
 /** Layout of the schematic: discs in the book's order (1/2, 3/4, 1, 1 1/2 in), laid out in the reading
  * direction of the page (right to left), each label centred under its own disc. */
@@ -32,7 +32,7 @@ export function etchedLayout() {
     const r = widths[i]! / 2;
     const cx = right - r;
     right -= widths[i]! + gap;
-    return { d, r, cx, cy, core: CORE[d] ?? 0, halfAtCentre: d === 1 };
+    return { d, r, cx, cy, core: ETCHED_CORE[d] ?? 0, halfAtCentre: d === 1 };
   });
   return { W, H: discH + 40, labelY: discH + 20, discs };
 }

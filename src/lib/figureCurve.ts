@@ -3,12 +3,12 @@
  * Never extrapolates: outside the drawn range the value is null (with the bound the curve's end implies).
  */
 import type { DigitizedFigure } from '../data/types';
-import { ar } from './arabicText';
 import { FORMULAS } from './formulas';
 import { lookupX, lookupY, type Point } from './interp';
 import { hardness50M } from './jominy';
-import { fmt, mergeProvenance, mergeWarnings, nullResult, warn, type ProvenanceItem, type Result } from './result';
+import { mergeProvenance, mergeWarnings, nullResult, warn, type ProvenanceItem, type Result } from './result';
 import { toInches } from './units';
+import { engineAr } from '../i18n/ar';
 
 export interface FigureCurveInches {
   figure: DigitizedFigure;
@@ -28,7 +28,7 @@ export function figureProvenance(fig: DigitizedFigure, noteAr?: string): Provena
 
 const curveNote = (c: FigureCurveInches) => {
   const label = c.figure.curves.find((k) => k.key === c.curveKey)?.label ?? c.curveKey;
-  return ar(`منحنى ${label}`);
+  return engineAr.curveNote(label);
 };
 
 /** [first, last] drawn position of the curve, inches. */
@@ -43,7 +43,7 @@ export function curveHardnessAt(c: FigureCurveInches, positionIn: number): Resul
   const L = lookupY(c.points, positionIn, 'decreasing');
   if (L.value == null) {
     const [a, b] = drawnRangeIn(c);
-    return nullResult('HRC', [warn('OUT_OF_BOOK_RANGE', `الموضع خارج الجزء المرسوم من المنحنى (من ${fmt(a, 3)} in إلى ${fmt(b, 3)} in)`, { source: c.figure.source })], prov, {
+    return nullResult('HRC', [warn('OUT_OF_BOOK_RANGE', engineAr.outOfDrawnCurve(a, b), { source: c.figure.source })], prov, {
       ...(L.lower !== undefined ? { lower: L.lower } : {}),
       ...(L.upper !== undefined ? { upper: L.upper } : {}),
     });
@@ -67,7 +67,7 @@ export function curveHalfMartensite(c: FigureCurveInches, carbonWt: number): Hal
     h.provenance,
   );
   if (L.value == null) {
-    const w = warn('OUT_OF_BOOK_RANGE', `لا يبلغ الجزء المرسوم من المنحنى ${fmt(h.value, 1)} HRC`, { source: c.figure.source });
+    const w = warn('OUT_OF_BOOK_RANGE', engineAr.curveNeverReaches(h.value), { source: c.figure.source });
     return {
       ...nullResult('in', mergeWarnings(h.warnings, [w]), prov, { ...(L.lower !== undefined ? { lower: L.lower } : {}), ...(L.upper !== undefined ? { upper: L.upper } : {}) }),
       hardness: h,

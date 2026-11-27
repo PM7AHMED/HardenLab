@@ -38,7 +38,7 @@ function Section({ title, children, n }: { title: string; children: ReactNode; n
   return (
     <section className="report-section mt-6 first:mt-0">
       <h2 className="mb-2 flex items-baseline gap-2 border-b border-hairline pb-1 text-base font-bold">
-        <span className="num text-sm text-muted">{isolate(String(n))}</span>
+        <span className="num text-sm text-muted">{formatNumber(n, { digits: 0 })}</span>
         {title}
       </h2>
       {children}

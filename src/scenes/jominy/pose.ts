@@ -11,9 +11,9 @@ export type Phase = (typeof PHASES)[number];
 
 /** seconds per indentation step along the flat */
 export const STEP = 0.42;
-const DUR = { setup: 2.4, place: 1.8, quench: 10, grind: 5.2 } as const;
+export const DUR = { setup: 2.4, place: 1.8, quench: 10, grind: 5.2 } as const;
 /** the quench: the jet reaches the bar, then the front climbs over the rest of the phase */
-const JET_ON = 0.3;
+export const JET_ON = 0.3;
 
 /** where the hardness tester stands (the bar lies along +X from BENCH_X - L/2) */
 export const BENCH_X = 9;

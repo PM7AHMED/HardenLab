@@ -58,7 +58,7 @@ export const bookFacts: readonly BookFact[] = [
     'تُعرَّف شدة التبريد H بأنها نسبة معامل انتقال الحرارة بين الفولاذ ووسط الإخماد إلى الموصلية الحرارية للفولاذ، وأسرع تبريد ممكن يوافق قيمة لا نهائية لها'),
   fact('brine-composition', 112, 'Section 6.3.1',
     'المحلول الملحي المستعمل في الإخماد يحوي نحو 12% من كلوريد الصوديوم، وتؤدي انفجارات صغيرة قرب طبقة البخار إلى تحريك عنيف عند سطح الفولاذ',
-    [{ value: 12, unit: 'wt%', what: 'NaCl in brine (about)' }]),
+    [{ value: 12, unit: '%', what: 'NaCl in brine (about; the book does not say by weight)' }]),
   fact('ideal-quench-DI-equals-Dc', 113, 'Figure 6.6',
     'في الإخماد المثالي يساوي القطر الحرج المثالي القطر الحرج نفسه، أما في أي وسط حقيقي فيكون القطر الحرج المثالي أكبر منه'),
   fact('example-fig6_6', 113, 'Section 6.3.1',

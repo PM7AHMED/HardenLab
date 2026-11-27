@@ -39,7 +39,7 @@ function Step({ n, title, body, children, tone = 'step' }: { n: number | null; t
           aria-hidden={n == null}
           className={`num grid size-6 shrink-0 place-items-center rounded-full text-[13px] font-semibold ${tone === 'route' ? 'border border-indigo/50 text-indigo' : 'bg-ink text-surface'}`}
         >
-          {n == null ? '↓' : isolate(String(n))}
+          {n == null ? '↓' : formatNumber(n, { digits: 0 })}
         </span>
         <div className="min-w-0 flex-1">
           <h3 className="leading-6 font-semibold">{title}</h3>

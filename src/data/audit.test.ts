@@ -106,7 +106,7 @@ describe('audit housekeeping (phase 2)', () => {
         't63-gs6-c050', 't63-gs6-c085', 't63-mn-055',
         'ex8640-cr-factor', 'ex8640-base-max', 'ex8640-base-min', 'ex8640-product-max',
         'ex118-cr-factor', 'ex118-ni-factor', 'ex118-di-app',
-        'fig612-cr-vs-table', 'fig66-hinf-line', 'fig610a-centre-dip',
+        'fig612-cr-vs-table', 'fig66-hinf-line', 'fig610a-centre-dip', 'fig69a-6165-carbon',
       ].sort(),
     );
     const minor = audit.filter((a) => a.severity === 'minor').map((a) => a.id).sort();

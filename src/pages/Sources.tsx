@@ -97,7 +97,7 @@ export function Sources() {
       </header>
 
       <Section id="src-items" title={s.itemsTitle} lead={s.itemsLead}>
-        <div className="hidden grid-cols-[9rem_minmax(0,1fr)_11rem_8rem_12rem] gap-x-4 border-b border-hairline pb-1.5 text-xs text-muted lg:grid">
+        <div className="hidden grid-cols-[9rem_minmax(0,1fr)_11rem_8rem_12rem] gap-x-4 border-b border-hairline pb-1.5 text-xs text-muted xl:grid">
           <span>{s.colItem}</span>
           <span>{s.colTitle}</span>
           <span>{s.colPage}</span>
@@ -106,7 +106,7 @@ export function Sources() {
         </div>
         <ul className="divide-y divide-hairline" data-source-items>
           {ITEMS.map((it) => (
-            <li key={it.key} data-item={it.key} className="grid grid-cols-1 gap-x-4 gap-y-1 py-2.5 text-[13px] leading-6 lg:grid-cols-[9rem_minmax(0,1fr)_11rem_8rem_12rem]">
+            <li key={it.key} data-item={it.key} className="grid grid-cols-1 gap-x-4 gap-y-1 py-2.5 text-[13px] leading-6 xl:grid-cols-[9rem_minmax(0,1fr)_11rem_8rem_12rem]">
               <span className="flex flex-wrap items-center gap-x-2 font-semibold">
                 {it.source.document === 'book' ? sourceItemAr(it.source.id) : sourceDocumentAr(it.source)}
               </span>
