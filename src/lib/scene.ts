@@ -9,7 +9,7 @@
 import { bookFacts, type BookFact } from '../data/book/bookFacts';
 import { fig6_10a, fig6_10aCoolingRateScale } from '../data/book/fig6_10a';
 import type { Provenance } from '../data/types';
-import type { BarPosition, BarProfile } from './bar';
+import type { BarPosition, BarProfile, JominyCurve } from './bar';
 import { radialSamples, sectionRing, type RadialSample, type SectionRing } from './barSection';
 import { curveHardnessAt, drawnRangeIn, type FigureCurveInches } from './figureCurve';
 import { FORMULAS } from './formulas';
@@ -213,6 +213,21 @@ export interface SectionPoint {
   position: BarPosition;
   rFraction: number;
   hrc: number | null;
+  /** equivalent Jominy position (1/16 in) read from Figure 6.10; null where the figure does not draw it */
+  J: number | null;
+}
+
+/**
+ * A radial band of the cut face with no hardness (drawn hatched, as the SVG cross-section does): the equivalent
+ * Jominy position lies past the last reading, before the first one, or outside what Figure 6.10 draws.
+ */
+export interface UncoveredBand {
+  /** radial range, fractions of R (0 = centre, 1 = surface) */
+  from: number;
+  to: number;
+  reason: 'after-data' | 'before-data' | 'figure';
+  /** the reading the band lies beyond (1/16 in), for 'after-data' and 'before-data' */
+  J?: number;
 }
 
 export interface SectionScene {
@@ -224,15 +239,46 @@ export interface SectionScene {
   /** the 50% martensite ring, exactly the radius barHardness() found */
   ring: SectionRing;
   points: SectionPoint[];
+  /** radii with no hardness, centre side and surface side */
+  uncovered: UncoveredBand[];
 }
 
-export function sectionScene(profile: BarProfile): SectionScene {
+/** Bands of the face barHardness() gives no hardness for, and why (from the points' J and the Jominy data). */
+export function uncoveredBands(profile: BarProfile, jominy?: JominyCurve): UncoveredBand[] {
+  const radial = radialSamples(profile);
+  const covered = radial.filter((s) => s.hrc != null).map((s) => s.rFraction);
+  const js = jominy?.points.map((p) => p[0]) ?? [];
+  const jMin = js.length ? Math.min(...js) : null;
+  const jMax = js.length ? Math.max(...js) : null;
+  /**
+   * Why a band has no hardness, from every position inside it: all of them past the last reading (their J, or the
+   * bound Figure 6.10 gives when it does not draw them), all before the first reading, or else outside the figure.
+   */
+  const reasonOf = (pts: BarProfile['points']): Pick<UncoveredBand, 'reason' | 'J'> => {
+    const past = (p: BarProfile['points'][number]) => jMax != null && ((p.J != null && p.J > jMax) || (p.J == null && p.JBound?.lower != null && p.JBound.lower >= jMax));
+    const before = (p: BarProfile['points'][number]) => jMin != null && ((p.J != null && p.J < jMin) || (p.J == null && p.JBound?.upper != null && p.JBound.upper <= jMin));
+    if (pts.length && pts.every(past)) return { reason: 'after-data', J: jMax! };
+    if (pts.length && pts.every(before)) return { reason: 'before-data', J: jMin! };
+    return { reason: 'figure' };
+  };
+  const byR = [...profile.points].sort((a, b) => b.rFraction - a.rFraction); // surface first
+  if (covered.length === 0) return [{ from: 0, to: 1, ...reasonOf(byR) }];
+  const rLo = Math.min(...covered);
+  const rHi = Math.max(...covered);
+  const out: UncoveredBand[] = [];
+  if (rLo > 1e-9) out.push({ from: 0, to: rLo, ...reasonOf(byR.filter((p) => p.rFraction < rLo - 1e-9)) });
+  if (rHi < 1 - 1e-9) out.push({ from: rHi, to: 1, ...reasonOf(byR.filter((p) => p.rFraction > rHi + 1e-9)) });
+  return out;
+}
+
+export function sectionScene(profile: BarProfile, jominy?: JominyCurve): SectionScene {
   return {
     diameterIn: profile.diameterIn,
     radiusIn: profile.diameterIn / 2,
     radial: radialSamples(profile),
     ring: sectionRing(profile),
-    points: profile.points.map((p) => ({ position: p.position, rFraction: p.rFraction, hrc: p.hardness })),
+    points: profile.points.map((p) => ({ position: p.position, rFraction: p.rFraction, hrc: p.hardness, J: p.J })),
+    uncovered: uncoveredBands(profile, jominy),
   };
 }
 
@@ -259,5 +305,7 @@ export function lerpSection(a: SectionScene, b: SectionScene, k: number): Sectio
     radial,
     ring: { rFraction: rf, rIn: rf == null ? null : rf * (diameterIn / 2), rMm: b.ring.rMm },
     points: b.points.map((p) => ({ ...p, hrc: lerpOrTo(a.points.find((x) => x.position === p.position)?.hrc ?? null, p.hrc, kk) })),
+    // the hatch shows where the new section has no hardness
+    uncovered: b.uncovered,
   };
 }

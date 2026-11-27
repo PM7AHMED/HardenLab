@@ -2,7 +2,7 @@
  * What the pages hand to the 3D scenes, built from src/lib (the scenes only draw it). Kept outside src/scenes
  * so the pages and the tests can use it without loading three.js.
  */
-import type { BarProfile, Medium } from '../../lib/bar';
+import type { BarProfile, JominyCurve, Medium } from '../../lib/bar';
 import { figureCurveInches } from '../../lib/figureCurve';
 import type { ProvenanceItem, Result } from '../../lib/result';
 import { readingsFromBookCurve, readingsFromExperiment, sectionScene, type SceneReadings, type SectionScene } from '../../lib/scene';
@@ -38,8 +38,8 @@ export interface BarSceneCase {
   provenance: ProvenanceItem[];
 }
 
-export const barSceneCase = (key: string, medium: Medium, result: Result<BarProfile>): BarSceneCase | null =>
-  result.value ? { key, medium, section: sectionScene(result.value), provenance: result.provenance } : null;
+export const barSceneCase = (key: string, medium: Medium, result: Result<BarProfile>, jominy?: JominyCurve): BarSceneCase | null =>
+  result.value ? { key, medium, section: sectionScene(result.value, jominy), provenance: result.provenance } : null;
 
 export interface JominySceneProps {
   input: JominySceneInput;

@@ -135,6 +135,37 @@ describe('cut face of the bar scene', () => {
     }
     expect(rings).toBeGreaterThan(10);
   });
+  it('uncovered bands: past the last reading of the lecture example (J = 8), hatched from the centre', () => {
+    const ex = lectureExampleInput();
+    const curve = jominyCurveFromInches(ex.readings!.map((r) => [r.positionIn, r.hrc] as const), ex.carbonWt!);
+    let seen = 0;
+    for (const D of [0.5, 1, 2, 2.7, 3.3, 4]) {
+      const p = barHardness(curve, D, 'oil').value!;
+      const s = sectionScene(p, curve);
+      expect(s.points.map((x) => x.J)).toEqual(p.points.map((x) => x.J));
+      const centre = p.points.find((x) => x.position === 'centre')!;
+      if (centre.hardness == null && centre.J != null && centre.J > 8) {
+        seen++;
+        const band = s.uncovered.find((b) => b.from === 0)!;
+        expect(band).toMatchObject({ reason: 'after-data', J: 8 });
+        // the band ends exactly where the coloured face starts
+        const covered = s.radial.filter((x) => x.hrc != null).map((x) => x.rFraction);
+        expect(band.to).toBe(covered.length ? Math.min(...covered) : 1);
+      }
+      for (const b of s.uncovered) {
+        expect(b.from).toBeLessThan(b.to);
+        for (const x of s.radial) if (x.rFraction > b.from + 1e-9 && x.rFraction < b.to - 1e-9) expect(x.hrc).toBeNull();
+      }
+    }
+    expect(seen).toBeGreaterThan(0);
+    // 4 in in oil: the surface at J = 13 and the inner positions beyond what Figure 6.10 draws (J > 18) are all
+    // past the last reading, so the whole face is one band 'after J = 8'
+    const p4 = barHardness(curve, 4, 'oil').value!;
+    expect(sectionScene(p4, curve).uncovered).toEqual([{ from: 0, to: 1, reason: 'after-data', J: 8 }]);
+  });
+  it('no uncovered band where the curve covers every radius', () => {
+    expect(sectionScene(barHardness(jominy, 1, 'oil').value!, jominy).uncovered).toEqual([]);
+  });
   it('the morph starts at one section and ends exactly at the next', () => {
     const a = sectionScene(barHardness(jominy, 1, 'water').value!);
     const b = sectionScene(barHardness(jominy, 2.5, 'oil').value!);

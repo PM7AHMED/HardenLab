@@ -18,6 +18,12 @@ interface Anchor {
 
 export class LabelRegistry {
   anchors = new Map<string, Anchor>();
+  /** outlines labels must never cover (world points of a closed polygon, e.g. a cut face); null when hidden */
+  obstacles = new Map<string, () => Vector3[] | null>();
+  setObstacle(id: string, get: (() => Vector3[] | null) | undefined) {
+    if (get) this.obstacles.set(id, get);
+    else this.obstacles.delete(id);
+  }
   private entry(id: string): Anchor {
     let a = this.anchors.get(id);
     if (!a) {
@@ -87,13 +93,61 @@ const v = new Vector3();
 const PAD = 4;
 const GAP = 8;
 
+/** vertical moves tried when a label would overlap one already placed, in steps of its height */
+const STEPS: Record<Placement, number[]> = {
+  above: [0, -1, -2, -3, -4, -5],
+  below: [0, 1, 2, 3, 4, 5],
+  start: [0, -1, 1, -2, 2, -3, 3, -4, 4],
+  end: [0, -1, 1, -2, 2, -3, 3, -4, 4],
+};
+
+interface Box {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
+const hits = (a: Box, b: Box) => Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) > 0 && Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) > 0;
+
+type Poly = [number, number][];
+const inPoly = (x: number, y: number, poly: Poly) => {
+  let c = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i]!;
+    const [xj, yj] = poly[j]!;
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c;
+  }
+  return c;
+};
+/** a label box touches a convex outline: a corner inside it, or an outline point (or its centre) inside the box */
+const hitsPoly = (b: Box, poly: Poly) => {
+  if ([[b.x0, b.y0], [b.x1, b.y0], [b.x0, b.y1], [b.x1, b.y1]].some(([x, y]) => inPoly(x!, y!, poly))) return true;
+  const cx = poly.reduce((s, p) => s + p[0], 0) / poly.length;
+  const cy = poly.reduce((s, p) => s + p[1], 0) / poly.length;
+  return [...poly, [cx, cy] as [number, number]].some(([x, y]) => x > b.x0 && x < b.x1 && y > b.y0 && y < b.y1);
+};
+
 /**
  * Inside the Canvas: moves every registered label to its anchor on each rendered frame. Mounted last, so it runs
  * after the scene's own frame callbacks (priority 0; a positive priority would take over rendering).
+ * A label that would overlap one placed before it moves away from its anchor's object only (a side label up or
+ * down, a label above further up, a label below further down), so it never moves onto what it labels.
  */
 export function LabelProjector() {
   const registry = useLabels();
   useFrame(({ camera, size }) => {
+    const placed: Box[] = [];
+    const polys: Poly[] = [];
+    for (const get of registry.obstacles.values()) {
+      const pts = get();
+      if (pts)
+        polys.push(
+          pts.map((p) => {
+            v.copy(p).project(camera);
+            return [((v.x + 1) / 2) * size.width, ((1 - v.y) / 2) * size.height];
+          }),
+        );
+    }
     for (const a of registry.anchors.values()) {
       const el = a.el;
       if (!el) continue;
@@ -120,9 +174,21 @@ export function LabelProjector() {
         left = x - w - GAP;
         top = y - h / 2;
       }
-      left = Math.min(Math.max(left, PAD), Math.max(PAD, size.width - w - PAD));
-      top = Math.min(Math.max(top, PAD), Math.max(PAD, size.height - h - PAD));
-      el.style.transform = `translate3d(${Math.round(left)}px, ${Math.round(top)}px, 0)`;
+      const clampX = (l: number) => Math.min(Math.max(l, PAD), Math.max(PAD, size.width - w - PAD));
+      const clampY = (t: number) => Math.min(Math.max(t, PAD), Math.max(PAD, size.height - h - PAD));
+      left = clampX(left);
+      let best: Box | null = null;
+      for (const k of STEPS[a.placement]) {
+        const t = clampY(top + k * (h + 3));
+        const box = { x0: left, y0: t, x1: left + w, y1: t + h };
+        if (!placed.some((p) => hits(p, box)) && !polys.some((poly) => hitsPoly(box, poly))) {
+          best = box;
+          break;
+        }
+      }
+      best ??= { x0: left, y0: clampY(top), x1: left + w, y1: clampY(top) + h };
+      placed.push(best);
+      el.style.transform = `translate3d(${Math.round(best.x0)}px, ${Math.round(best.y0)}px, 0)`;
       el.style.visibility = 'visible';
     }
   });

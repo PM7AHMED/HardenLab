@@ -184,7 +184,10 @@ export function Bar() {
   );
   const limitOf = (m: Medium) => limits.find((l) => l.m === m)?.r ?? null;
 
-  const sceneCases = useMemo(() => results.map((x) => barSceneCase(x.key, x.medium, x.r)).filter((c): c is BarSceneCase => c != null), [results]);
+  const sceneCases = useMemo(
+    () => (jominy ? results.map((x) => barSceneCase(x.key, x.medium, x.r, jominy)).filter((c): c is BarSceneCase => c != null) : []),
+    [results, jominy],
+  );
 
   const conditions = results[0]?.r.warnings.filter((w) => w.code === 'CHART_CONDITIONS') ?? [];
   const condMedia = compare === 'media' ? results.flatMap((x) => x.r.warnings.filter((w) => w.code === 'CHART_CONDITIONS')) : conditions;
